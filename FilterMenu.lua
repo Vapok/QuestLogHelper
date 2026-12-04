@@ -18,11 +18,11 @@ local ROW_HIGHLIGHT = "Interface\\QuestFrame\\UI-QuestTitleHighlight"
 local ICON_SIZE, ICON_X = 20, 281        -- CENTER from the strip's LEFT
 local PRESSED_SHADE = 0.68
 
-local MIN_WIDTH, MAX_WIDTH, MENU_HEIGHT = 160, 240, 157 -- 7 u extra under the last row: uneven backdrop art (AD-03 §17)
+local MIN_WIDTH, MAX_WIDTH, MENU_HEIGHT = 160, 240, 177 -- 7 u extra under the last row: uneven backdrop art (AD-03 §17)
 local LABEL_X, LABEL_GAP, CUE_SPACE = 28, 8, 32
 local ROW_INSET, ROW_HEIGHT = 4, 20
-local ROW_Y = { completed = 18, green = 45, yellow = 65, orange = 85, red = 105, below = 132 }
-local SEPARATOR_Y = { 31.5, 118.5 }
+local ROW_Y = { completed = 18, grey = 45, green = 65, yellow = 85, orange = 105, red = 125, below = 152 }
+local SEPARATOR_Y = { 31.5, 138.5 }
 local SCREEN_ROOM = 14 + 320             -- item tooltip gap and width
 
 local OPEN_DELAY, CLOSE_DELAY = 0.10, 0.20

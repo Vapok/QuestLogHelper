@@ -118,6 +118,7 @@ L.STRIP_UNAVAILABLE = "The Track All Quests bar is unavailable; zone controls st
 
 -- Quest filters (QLH-003). Copy follows AD-03 sections 11.1 and 11.5.
 L.FILTER_NAME_COMPLETED = "Completed"
+L.FILTER_NAME_GREY = "Grey"
 L.FILTER_NAME_GREEN = "Green"
 L.FILTER_NAME_YELLOW = "Yellow"
 L.FILTER_NAME_ORANGE = "Orange"
@@ -126,6 +127,7 @@ L.FILTER_NAME_BELOW = "Below Level"
 
 -- Filter menu. Copy follows AD-03 sections 11.1 to 11.3.
 L.FILTER_DEF_COMPLETED = "Quests ready for turn-in (?), including delivery quests. Failed quests never match."
+L.FILTER_DEF_GREY = "Quests with a grey title in the quest log."
 L.FILTER_DEF_GREEN = "Quests with a green title in the quest log."
 L.FILTER_DEF_YELLOW = "Quests with a yellow title in the quest log."
 L.FILTER_DEF_ORANGE = "Quests with an orange title in the quest log."
