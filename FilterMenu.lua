@@ -9,6 +9,7 @@ local L = core.L
 local FM = core.FilterModel
 local Filters = core.Filters
 local Bulk = core.Bulk
+local Model = core.Model
 
 local TEX = "Interface\\AddOns\\QuestLogHelper\\Media\\Textures\\"
 local TURNIN_ICON = "Interface\\GossipFrame\\ActiveQuestIcon"
@@ -29,6 +30,9 @@ local ICON_OVER = { 1, -1, -1, 1 }       -- IsMouseOver offsets: the hit rect
 local MENU_OVER = { 3, -3, -16, 10 }     -- the art, plus the 16 u pointer bridge
 
 local COLOR_TITLE = { 1, 1, 1 }                            -- #FFFFFF
+local COLOR_STATE = { 1, 0.82, 0 }                         -- #FFD100
+local COLOR_ACTION = { 30 / 255, 235 / 255, 30 / 255 }     -- #1EEB1E
+local COLOR_NOTE = { 1, 140 / 255, 64 / 255 }              -- #FF8C40
 local COLOR_REASON = { 1, 64 / 255, 64 / 255 }             -- #FF4040
 local COLOR_DISABLED = { 150 / 255, 150 / 255, 150 / 255 } -- #969696
 local COLOR_ROW_DISABLED = { 118 / 255, 118 / 255, 118 / 255 } -- #767676
@@ -76,6 +80,39 @@ local function HideOwnTooltips()
     end
 end
 
+local function ModeLine(mode)
+    return mode == "and" and L.FILTER_MODE_AND or L.FILTER_MODE_OR
+end
+
+local function AddCombatLines()
+    AddLine(L.FILTER_COMBAT_1, COLOR_REASON)
+    AddLine(L.FILTER_COMBAT_2, COLOR_TITLE)
+end
+
+local function AddInactiveLines()
+    AddLine(L.FILTER_NONE, COLOR_STATE)
+    AddLine(ModeLine(Filters:Mode()), COLOR_TITLE)
+    AddLine(L.FILTER_HOVER_HINT, COLOR_ACTION)
+    AddLine(L.FILTER_REPLACE_HINT, COLOR_TITLE)
+    AddLine(L.FILTER_OPTIONS_HINT, COLOR_DISABLED)
+end
+
+local function AddActiveLines()
+    local mode = Filters:Mode()
+    AddLine(L.FILTER_ACTIVE:format(Filters:ActiveNames()), COLOR_STATE)
+    AddLine(ModeLine(mode), COLOR_TITLE)
+    AddLine(L.FILTER_FOLLOW, COLOR_TITLE)
+    if mode == "and" and FM.ColorCount(Filters.active) >= 2 then
+        AddLine(L.FILTER_AND_COLORS, COLOR_NOTE)
+    end
+    if Filters:HasWaiting() then
+        AddLine(L.FILTER_ICON_WAITING:format(Model:Cap()), COLOR_NOTE)
+    end
+    AddLine(L.FILTER_HINT_UNCHECK, COLOR_ACTION)
+    AddLine(L.FILTER_HINT_MANUAL, COLOR_ACTION)
+    AddLine(L.FILTER_OPTIONS_HINT_ACTIVE, COLOR_DISABLED)
+end
+
 local function ShowIconTooltip()
     local button = FilterMenu.button
     local blocked = Blocked()
@@ -85,14 +122,77 @@ local function ShowIconTooltip()
     GameTooltip:SetPoint("TOPRIGHT", button, "BOTTOMLEFT")
     GameTooltip:SetText(L.FILTER_TITLE, color[1], color[2], color[3])
     if blocked then
-        AddLine(L.FILTER_COMBAT_1, COLOR_REASON)
-        AddLine(L.FILTER_COMBAT_2, COLOR_TITLE)
+        AddCombatLines()
+    elseif Filters:HasActive() then
+        AddActiveLines()
+    else
+        AddInactiveLines()
     end
     GameTooltip:Show()
 end
 
+-- The action line for a click on the row, then its explanation (AD-03 section
+-- 11.3). info comes from Filters:Describe.
+local function ActionKeys(info)
+    local isAnd = info.mode == "and"
+    if not info.checked then
+        if not info.others then return "FILTER_TIP_CHECK_FIRST", "FILTER_TIP_WHILE" end
+        if isAnd then return "FILTER_TIP_AND_CHECK", "FILTER_TIP_AND_RESULT" end
+        return "FILTER_TIP_OR_CHECK", "FILTER_TIP_OR_RESULT"
+    end
+    if not info.others then
+        return "FILTER_TIP_UNCHECK_LAST", "FILTER_TIP_LAST_NOTE", "FILTER_TIP_INCLUDES_PRIOR"
+    end
+    if isAnd then return "FILTER_TIP_AND_UNCHECK", "FILTER_TIP_AND_REMAIN" end
+    return "FILTER_TIP_OR_UNCHECK", "FILTER_TIP_OR_REMAIN"
+end
+
+local function AddActionLines(info)
+    local action, first, second = ActionKeys(info)
+    AddLine(L[action], COLOR_ACTION)
+    AddLine(L[first], COLOR_TITLE)
+    if second then AddLine(L[second], COLOR_TITLE) end
+end
+
+local function NoMatchKey(info)
+    if info.scopeMatches == 0 then
+        if info.searchActive then return "FILTER_TIP_NO_MATCH_SEARCH" end
+        return info.checked and "FILTER_TIP_NO_MATCH_CHECKED" or "FILTER_TIP_NO_MATCH_UNCHECKED"
+    end
+    -- With another filter active, the resulting or current set has two or more.
+    if info.mode == "and" and info.others and not info.colorClash and info.combinedMatches == 0 then
+        return "FILTER_TIP_AND_NO_MATCH"
+    end
+end
+
+-- The conditional notes, in their fixed order, then the mode footer.
+local function AddNotes(info)
+    if info.colorClash then
+        AddLine(L.FILTER_AND_COLORS, COLOR_NOTE)
+    end
+    local noMatch = NoMatchKey(info)
+    if noMatch then
+        AddLine(L[noMatch], COLOR_NOTE)
+    end
+    if info.searchActive then
+        AddLine(L.FILTER_TIP_SEARCH_1, COLOR_NOTE)
+        AddLine(L.FILTER_TIP_SEARCH_2, COLOR_NOTE)
+    end
+    if info.waiting then
+        AddLine(L.FILTER_TIP_CAP_WAITING:format(Model:Cap()), COLOR_NOTE)
+    elseif info.capLimited and (not info.checked or (info.mode == "and" and info.others)) then
+        -- only a check, or an uncheck that widens AND, tracks more quests
+        AddLine(L.FILTER_TIP_CAP_WILL_LIMIT:format(Model:Cap()), COLOR_NOTE)
+    end
+    if info.noUntrack then
+        AddLine(L.NO_UNTRACK, COLOR_REASON)
+    end
+    AddLine(ModeLine(info.mode), COLOR_DISABLED)
+end
+
 local function ShowRowTooltip(row)
     local menu = FilterMenu.menu
+    local info = not Blocked() and Filters:Describe(row.key)
 
     GameTooltip:SetOwner(menu, "ANCHOR_NONE")
     local right = menu:GetRight()
@@ -106,12 +206,14 @@ local function ShowRowTooltip(row)
 
     local definition = L["FILTER_DEF_" .. row.key:upper()]
     if row.key == "below" then
-        definition = definition:format(UnitLevel("player"))
+        definition = definition:format(info and info.playerLevel or UnitLevel("player"))
     end
     AddLine(definition, COLOR_TITLE)
-    if Blocked() then
-        AddLine(L.FILTER_COMBAT_1, COLOR_REASON)
-        AddLine(L.FILTER_COMBAT_2, COLOR_TITLE)
+    if info then
+        AddActionLines(info)
+        AddNotes(info)
+    else
+        AddCombatLines()
     end
     GameTooltip:Show()
 end

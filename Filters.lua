@@ -65,19 +65,23 @@ local function ClassifiedSnapshot()
     for _, quest in ipairs(snapshot.all) do
         FM.Classify(quest, playerLevel)
     end
-    return snapshot
+    return snapshot, playerLevel
+end
+
+local function AnyWaiting(quests, key)
+    for _, quest in ipairs(quests) do
+        if quest.valid and Filters.waiting[quest.questID] and FM.Matches(quest, key) then
+            return true
+        end
+    end
+    return false
 end
 
 -- Whether any match is waiting for a free slot; with a key, one of that filter.
 function Filters:HasWaiting(key)
     if not key then return next(self.waiting) ~= nil end
     if not next(self.waiting) then return false end
-    for _, quest in ipairs(ClassifiedSnapshot().all) do
-        if quest.valid and self.waiting[quest.questID] and FM.Matches(quest, key) then
-            return true
-        end
-    end
-    return false
+    return AnyWaiting(ClassifiedSnapshot().all, key)
 end
 
 local function NotifyChange()
@@ -272,6 +276,33 @@ end
 
 -- Filter action -----------------------------------------------------------
 
+-- The FM.ActionPlan arguments for a click on one filter. The snapshot must have
+-- just been built.
+local function ActionArgs(key, search)
+    return {
+        scope = Model.scopeQuests(nil, search),
+        active = Filters.active,
+        key = key,
+        mode = Filters:Mode(),
+        numWatched = C_QuestLog.GetNumQuestWatches(),
+        cap = Model:Cap(),
+        canRemove = CanRemoveWatch(),
+    }
+end
+
+-- What a click on one filter would do, for its tooltip (AD-03 section 7.5).
+-- A dry run: no watch is written, and no filter state or pending call changes.
+function Filters:Describe(key)
+    local snapshot, playerLevel = ClassifiedSnapshot()
+    local search = Model:Search()
+    local info = FM.DescribePlan(ActionArgs(key, search))
+
+    info.searchActive = search.active
+    info.waiting = info.checked and AnyWaiting(snapshot.all, key)
+    info.playerLevel = playerLevel
+    return info
+end
+
 -- Remembers the match result of every valid quest in the log, so that only
 -- later changes are acted on, and rebuilds the waiting set. A quest that was
 -- already waiting keeps waiting while it still matches.
@@ -306,16 +337,9 @@ function Filters:Toggle(key)
     if #self.pending > 0 then self:ClassifyPending() end
 
     local snapshot = ClassifiedSnapshot()
-    local cap = Model:Cap()
-    local plan = FM.ActionPlan({
-        scope = Model.scopeQuests(nil, Model:Search()),
-        active = self.active,
-        key = key,
-        mode = self:Mode(),
-        numWatched = C_QuestLog.GetNumQuestWatches(),
-        cap = cap,
-        canRemove = CanRemoveWatch(),
-    })
+    local args = ActionArgs(key, Model:Search())
+    local cap = args.cap
+    local plan = FM.ActionPlan(args)
     local added, refused = ApplyWrites(plan.untrack, plan.track, cap)
 
     local wasEmpty = not self:HasActive()
@@ -359,7 +383,7 @@ local function InstallHooks()
         Filters.pending[#Filters.pending + 1] = {
             add = add,
             id = questID,
-            changed = watched == add, -- false: a no-op or a refused call
+            changed = watched == add, -- false: refused add, or a remove that left the quest tracked (AD-03 §6.3)
             cvarOn = add and C_CVar.GetCVar("autoQuestWatch") == "1",
         }
         Filters:Schedule()
