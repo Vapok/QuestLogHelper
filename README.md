@@ -4,10 +4,6 @@
 
 You decide which quests are tracked. QuestLogHelper stops the game from tracking new quests on its own, and lets you track or untrack quests in bulk from the Quest Log.
 
-**For World of Warcraft: Forever** (client `1.60.1`, Interface `16001`)
-
-**Download:** [QuestLogHelper on CurseForge](https://www.curseforge.com/wow/addons/questloghelper) (Project ID `1850638`)
-
 ![QuestLogHelper in-game Quest Log](https://raw.githubusercontent.com/Vapok/QuestLogHelper/main/Media/QuestLogHelper-InGame.png)
 
 *The **Track All Quests** bar above the list, a checkbox on each zone line (empty, dash or checkmark), and the **Auto-Track Quests** item in the gear menu.*
