@@ -2,6 +2,22 @@
 
 All notable changes to QuestLogHelper are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-04
+
+### Added
+
+**Grey filter and Exclude Dungeons (QLH-006)**
+
+- **Grey** difficulty filter in the filter menu, above **Green**. It matches quests with a grey title and follows the same `OR` / `AND` rules as the other colours.
+- **Exclude Dungeons** option at the top of the filter menu, above **Completed**. It keeps dungeon and raid quests, including completed ones, out of filter matches in both `OR` and `AND`. Elite, Group and PvP quests are not excluded.
+- **Exclude Dungeons** does nothing without a filter checked, and stays checked if you uncheck the last filter. While a filter is checked, changing tracking by hand or switching Filter Mode clears it along with the filters. It is not saved between sessions.
+- `/qlh test` now also checks Grey and the dungeon and raid exclusion.
+- Filtered tracking also updates when quest data finishes loading (`QUEST_DATA_LOAD_RESULT`).
+
+### Fixed
+
+- The filter menu now has even padding at the top and bottom, so the last row no longer sits on the bottom border (QLH-005).
+
 ## [1.1.0] - 2026-12-04
 
 ### Added
