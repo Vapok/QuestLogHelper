@@ -2,7 +2,7 @@
 
 All notable changes to QuestLogHelper are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] - 2026-12-04
+## [1.0.0] - 2026-12-04
 
 First release, for World of Warcraft: Forever (`1.60.1`, Interface `16001`).
 
