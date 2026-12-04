@@ -1,0 +1,9 @@
+package-as: QuestLogHelper
+
+ignore:
+  - addon.harness.json
+  - CLAUDE.md
+  - .pkgmeta
+  - .gitattributes
+  - .gitignore
+  - .github
