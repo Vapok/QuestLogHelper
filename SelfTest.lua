@@ -34,7 +34,8 @@ end
 local function CheckDB()
     local db = core.db
     if type(db) ~= "table" or db ~= QuestLogHelperDB then return FAIL end
-    if db.schemaVersion ~= 1 or type(db.suppressAutoTrack) ~= "boolean" then return FAIL end
+    if db.schemaVersion ~= 2 or type(db.suppressAutoTrack) ~= "boolean" then return FAIL end
+    if db.filterMode ~= "or" and db.filterMode ~= "and" then return FAIL end
 
     local c = db.cvar
     if type(c) ~= "table" or type(c.owned) ~= "boolean" then return FAIL end
@@ -55,7 +56,7 @@ local function CheckCVarConsistent()
 
     local db = core.db
     local consistent
-    if db.suppressAutoTrack then
+    if core.AutoTrack:IsSuppressing() then
         consistent = db.cvar.owned and C_CVar.GetCVar(CVAR) == "0"
     else
         consistent = not db.cvar.owned

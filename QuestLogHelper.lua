@@ -1,13 +1,14 @@
 local addonName, core = ...
 
 local L = core.L
-local SCHEMA_VERSION = 1
+local SCHEMA_VERSION = 2
 
 local db
 
 -- SavedVariables ---------------------------------------------------------
 
 -- Rebuilds QuestLogHelperDB from validated fields only; unknown keys are dropped.
+-- The filter mode is saved, but active filters last for the session only.
 function core:ValidateDB()
     local old = type(QuestLogHelperDB) == "table" and QuestLogHelperDB or {}
     local oldCVar = type(old.cvar) == "table" and old.cvar or {}
@@ -16,6 +17,7 @@ function core:ValidateDB()
         schemaVersion = SCHEMA_VERSION,
         suppressAutoTrack = true,
         cvar = { owned = false },
+        filterMode = "or",
     }
 
     if type(old.suppressAutoTrack) == "boolean" then
@@ -28,6 +30,9 @@ function core:ValidateDB()
         new.cvar.prior = oldCVar.prior
     else
         new.cvar.owned = false -- nothing safe to restore
+    end
+    if old.filterMode == "or" or old.filterMode == "and" then
+        new.filterMode = old.filterMode
     end
 
     QuestLogHelperDB = new
