@@ -11,7 +11,10 @@ core.SelfTest = ST
 local CVAR = "autoQuestWatch"
 local EXPECTED_WATCH_CAP = 25
 
-local PASS, WARN, FAIL = L.TEST_PASS, L.TEST_WARN, L.TEST_FAIL
+-- AD-02 section 8: strip size and the vertical shift applied to the quest log.
+local STRIP_WIDTH, STRIP_HEIGHT, SHIFT = 303, 24, 28
+
+local PASS, WARN, FAIL, SKIP = L.TEST_PASS, L.TEST_WARN, L.TEST_FAIL, L.TEST_SKIP
 
 -- The shared string carries its own "FAIL: " for /qlh; the runner adds one too.
 local UNAVAILABLE_LABEL = (L.UNAVAILABLE_FAIL:gsub("^" .. FAIL .. ": ", ""))
@@ -83,6 +86,174 @@ local function CheckGlobals()
     return ok and PASS or FAIL
 end
 
+-- Bulk tracking (QLH-002, AD-02 section 11) -------------------------------
+-- Widget getters and the model only: nothing is refreshed, moved or tracked.
+
+local function Near(a, b)
+    return a ~= nil and b ~= nil and math.abs(a - b) <= 0.5
+end
+
+local function LogOpen()
+    return QuestScrollFrame ~= nil and QuestScrollFrame:IsVisible() and true or false
+end
+
+local function Bulk()
+    local bulk = core.Bulk
+    return bulk and bulk.enabled and bulk or nil
+end
+
+-- y offset of the named anchor, or of the first anchor.
+local function OffsetY(region, wantPoint)
+    for i = 1, region:GetNumPoints() do
+        local point, _, _, _, y = region:GetPoint(i)
+        if not wantPoint or point == wantPoint then return y end
+    end
+end
+
+-- The status to report when there is no strip to inspect: switched off on
+-- purpose, or waiting for combat to end, is not a failure.
+local function NoStripStatus(bulk)
+    if not bulk.globalStripEnabled or bulk.layoutPending then return WARN end
+    return FAIL
+end
+
+local function CheckBulkHooks()
+    local bulk = Bulk()
+    return (bulk and bulk.hooksInstalled) and PASS or FAIL
+end
+
+local function CheckStrip()
+    local bulk = Bulk()
+    if not bulk then return SKIP end
+    local strip, control = bulk.strip, bulk.globalControl
+    if not strip then return NoStripStatus(bulk) end
+
+    local width, height = strip:GetSize()
+    local ok = strip:GetParent() == QuestScrollFrame
+        and Near(width, STRIP_WIDTH) and Near(height, STRIP_HEIGHT)
+        and not strip:IsMouseEnabled()
+        and control ~= nil and control:GetParent() == strip
+    return ok and PASS or FAIL
+end
+
+local function CheckLayout()
+    local bulk = Bulk()
+    if not bulk then return SKIP end
+    if not bulk.layoutApplied then return NoStripStatus(bulk) end
+
+    local stock, scroll = bulk.stockOffsets, QuestScrollFrame
+    if not Near(OffsetY(scroll, "TOPLEFT"), stock.scroll - SHIFT)
+        or not Near(OffsetY(scroll.SettingsDropdown, "TOPRIGHT"), stock.gear + SHIFT) then
+        return FAIL
+    end
+
+    local search = OffsetY(scroll.SearchBox)
+    if Near(search, stock.search + SHIFT) then return PASS end
+    -- A gamepad reset is only re-compensated when the log is next drawn.
+    return (not LogOpen() and Near(search, stock.search)) and WARN or FAIL
+end
+
+local function CheckGeometry()
+    local bulk = Bulk()
+    if not (bulk and bulk.strip and LogOpen()) then return SKIP end
+
+    local strip, scroll = bulk.strip, QuestScrollFrame
+    local ornament = scroll.BorderFrame and scroll.BorderFrame.TopDetail
+    local searchBottom, stripTop = scroll.SearchBox:GetBottom(), strip:GetTop()
+    local stripBottom, ornamentTop = strip:GetBottom(), ornament and ornament:GetTop()
+    local globalX = bulk.globalControl:GetCenter()
+    if not (searchBottom and stripTop and stripBottom and ornamentTop and globalX) then
+        return WARN
+    end
+    if searchBottom < stripTop - 0.1 or stripBottom < ornamentTop - 0.1 then return FAIL end
+
+    for header in scroll.headerFramePool:EnumerateActive() do
+        local control = bulk.zoneControls[header]
+        local x = control and control:GetCenter()
+        if not x or math.abs(x - globalX) >= 1 then return FAIL end
+    end
+    return PASS
+end
+
+local function CheckStripText()
+    local bulk = Bulk()
+    if not (bulk and bulk.strip and LogOpen()) then return SKIP end
+
+    core.Model:Build()
+    local search = core.Model:Search()
+    local _, tracked, total = core.Model.state(core.Model.scopeQuests(nil, search))
+    local label = search.active and L.STRIP_TITLE_SEARCH or L.STRIP_TITLE
+    local count = (search.active and L.STRIP_COUNT_SEARCH or L.STRIP_COUNT):format(tracked, total)
+    local ok = bulk.strip.Label:GetText() == label and bulk.strip.Count:GetText() == count
+    return ok and PASS or FAIL
+end
+
+local function CheckZoneParity()
+    local bulk = Bulk()
+    if not (bulk and LogOpen()) then return SKIP, L.TEST_ZONE_PARITY:format("?", "?") end
+
+    local headers, shown, missing = 0, 0, false
+    for header in QuestScrollFrame.headerFramePool:EnumerateActive() do
+        headers = headers + 1
+        local control = bulk.zoneControls[header]
+        if not (control and control:IsVisible()) then missing = true end
+    end
+    for _, control in pairs(bulk.zoneControls) do
+        if control:IsVisible() then shown = shown + 1 end
+    end
+    local ok = not missing and headers == shown
+    return ok and PASS or FAIL, L.TEST_ZONE_PARITY:format(headers, shown)
+end
+
+local function CheckQuestCount()
+    local enumerated = #core.Model:Build().all
+    local reported = select(2, C_QuestLog.GetNumQuestLogEntries())
+    return enumerated == reported and PASS or WARN,
+        L.TEST_QUEST_COUNT:format(enumerated, tostring(reported))
+end
+
+local function CheckCollapsed()
+    local collapsed = 0
+    for _, zone in ipairs(core.Model:Build().zones) do
+        local info = C_QuestLog.GetInfo(zone.headerIndex)
+        if info and info.isCollapsed then
+            collapsed = collapsed + 1
+            core:Print(L.TEST_COLLAPSED_ZONE:format(tostring(zone.title), #zone.quests))
+        end
+    end
+    return PASS, L.TEST_COLLAPSED:format(collapsed)
+end
+
+-- Synthetic quests only; the real log is not read.
+local function CheckModel()
+    local Model = core.Model
+    local function Quest(index)
+        return { questID = index, questLogIndex = index, title = "", watched = false }
+    end
+    local zone = { quests = { Quest(1), Quest(2), Quest(3) } }
+    local quests = zone.quests
+
+    local function Expect(scope, numWatched, state, op, count, skipped)
+        local plan = Model.plan(scope, numWatched, EXPECTED_WATCH_CAP)
+        assert(Model.state(scope) == state, "state " .. state)
+        assert(plan.op == op and #plan.ids == count, "plan " .. state)
+        assert(plan.skipped == skipped, "skipped " .. state)
+    end
+
+    Expect({}, 0, "disabled", "track", 0, 0)
+    Expect(quests, 0, "none", "track", 3, 0)
+    Expect(quests, EXPECTED_WATCH_CAP - 1, "none", "track", 1, 2) -- cap
+    quests[2].watched = true
+    Expect(quests, 1, "partial", "untrack", 1, nil)
+
+    local search = { active = true, Matches = function(_, q) return q.questID ~= 2 end }
+    Expect(Model.scopeQuests(zone, search), 1, "none", "track", 2, 0)
+
+    quests[1].watched, quests[3].watched = true, true
+    Expect(quests, 3, "all", "untrack", 3, nil)
+    return PASS
+end
+
 local CHECKS = {
     { L.TEST_DB_SHAPE, CheckDB },
     { L.TEST_CVAR_EXISTS, CheckCVarExists },
@@ -90,12 +261,21 @@ local CHECKS = {
     { L.TEST_GEAR_MENU, CheckGearMenu },
     { L.TEST_WATCH_CAP:format("?"), CheckWatchCap },
     { L.TEST_GLOBALS, CheckGlobals },
+    { L.TEST_BULK_HOOKS, CheckBulkHooks },
+    { L.TEST_STRIP, CheckStrip },
+    { L.TEST_LAYOUT, CheckLayout },
+    { L.TEST_GEOMETRY, CheckGeometry },
+    { L.TEST_STRIP_TEXT, CheckStripText },
+    { L.TEST_ZONE_PARITY:format("?", "?"), CheckZoneParity },
+    { L.TEST_QUEST_COUNT:format("?", "?"), CheckQuestCount },
+    { L.TEST_COLLAPSED:format("?"), CheckCollapsed },
+    { L.TEST_MODEL, CheckModel },
 }
 
 -- Runner -----------------------------------------------------------------
 
 function ST:Run()
-    local counts = { [PASS] = 0, [WARN] = 0, [FAIL] = 0 }
+    local counts = { [PASS] = 0, [WARN] = 0, [FAIL] = 0, [SKIP] = 0 }
 
     local function Report(status, label)
         counts[status] = counts[status] + 1
