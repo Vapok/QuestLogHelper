@@ -16,4 +16,5 @@ BulkControls.lua
 FilterModel.lua
 Filters.lua
 FilterMenu.lua
+Options.lua
 SelfTest.lua
