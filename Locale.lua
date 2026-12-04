@@ -43,3 +43,56 @@ L.TEST_GEAR_MENU = "Gear menu row is registered"
 L.TEST_WATCH_CAP = "Tracked quest limit is readable (%s)"
 L.TEST_GLOBALS = "Only the expected globals exist"
 L.TEST_WATCHES_UNCHANGED = "Tracked quests are unchanged"
+
+-- Bulk tracking (QLH-002). Copy follows ux_design_spec.md section 5 and
+-- AD-02 sections 8.5 and 11.
+
+-- Header strip
+L.STRIP_TITLE = "Track All Quests"
+L.STRIP_TITLE_SEARCH = "Matching Quests"
+L.STRIP_COUNT = "%d / %d tracked"
+L.STRIP_COUNT_SEARCH = "%d / %d matching"
+
+-- Tooltip titles (zone tooltips use the zone name)
+L.GLOBAL_TITLE = "All Quests"
+L.GLOBAL_TITLE_SEARCH = "Matching Quests"
+
+-- Count lines: tracked, total
+L.COUNT_LINE = "%d of %d tracked"
+L.COUNT_LINE_ZONE = "%d of %d tracked in this zone"
+L.COUNT_LINE_SEARCH = "%d of %d matching |4quest:quests; tracked"
+L.COUNT_LINE_SEARCH_ZONE = "%d of %d matching |4quest:quests; tracked in this zone"
+
+-- Action lines
+L.ACTION_TRACK_ALL = "Click to track all %d quests."
+L.ACTION_TRACK_ONE = "Click to track 1 quest."
+L.ACTION_TRACK_ZONE = "Click to track this zone's quests."
+L.ACTION_TRACK_SEARCH = "Click to track all matching quests."
+L.ACTION_TRACK_SEARCH_ZONE = "Click to track matching quests in this zone."
+L.ACTION_UNTRACK_ALL = "Click to untrack all quests."
+L.ACTION_UNTRACK_ZONE = "Click to untrack this zone's quests."
+L.ACTION_UNTRACK_SEARCH = "Click to untrack matching quests."
+L.ACTION_UNTRACK_SEARCH_ZONE = "Click to untrack matching quests in this zone."
+L.ACTION_SECOND_CLICK = "Click a second time to track all."
+L.ACTION_SECOND_CLICK_ZONE = "Click a second time to track them all."
+L.ACTION_SECOND_CLICK_SEARCH = "Click a second time to track all matches."
+L.SEARCH_NOTE = "Search active: quests hidden by the search will not change."
+
+-- Tracked quest limit
+L.CAP_ORDER = "Click to track quests in log order."
+L.CAP_ROOM = "Tracked quest limit: only %d more can be tracked."
+L.CAP_FULL = "Tracked quest limit (%d) reached. Untrack a quest first."
+L.CAP_MSG = "QuestLogHelper: Tracked quest limit (%d) reached. Added %d; %d left untracked."
+
+-- Disabled reasons
+L.EMPTY_LOG = "Your quest log is empty."
+L.NO_MATCH = "No quests match your search."
+L.NO_MATCH_HINT = "Clear the search to use this control."
+L.ZONE_NONE_TRACKABLE = "No quests here can be tracked."
+L.COMBAT_1 = "Bulk tracking is unavailable in combat."
+L.COMBAT_2 = "It returns when combat ends."
+L.NO_UNTRACK = "Untracking is not available right now." -- New Player Experience
+
+-- Logged once if the quest log does not look as expected
+L.BULK_UNAVAILABLE = "Bulk tracking controls are unavailable on this client."
+L.STRIP_UNAVAILABLE = "The Track All Quests bar is unavailable; zone controls still work."
