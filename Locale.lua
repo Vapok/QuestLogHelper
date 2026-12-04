@@ -67,7 +67,7 @@ L.TEST_FILTER_STATE_UNCHANGED = "Filter state and settings are unchanged"
 -- AD-02 sections 8.5 and 11.
 
 -- Header strip
-L.STRIP_TITLE = "Track All Quests"
+L.STRIP_TITLE = "Quest Tracking Filters"
 L.STRIP_TITLE_SEARCH = "Matching Quests"
 L.STRIP_COUNT = "%d / %d tracked"
 L.STRIP_COUNT_SEARCH = "%d / %d matching"
