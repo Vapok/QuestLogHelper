@@ -62,6 +62,9 @@ L.TEST_FILTER_ICON = "Filter icon fits the header strip"
 L.TEST_FILTER_COUNTS = "Filter matches: %s"
 L.TEST_OPTIONS = "Options panel is registered"
 L.TEST_FILTER_STATE_UNCHANGED = "Filter state and settings are unchanged"
+-- Grey and Exclude Dungeons (QLH-006). Copy follows AD-04 section 11.5.
+L.TEST_FILTER_EXCLUDE = "Grey and Exclude Dungeons self-check (dungeon and raid tags)"
+L.TEST_FILTER_EXCLUDED = "Dungeon or raid %d"
 
 -- Bulk tracking (QLH-002). Copy follows ux_design_spec.md section 5 and
 -- AD-02 sections 8.5 and 11.

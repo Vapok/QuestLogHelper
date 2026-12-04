@@ -45,9 +45,10 @@ local function Serialize(value)
     return "{" .. table.concat(parts, ",") .. "}"
 end
 
--- The checked filters and the whole of the saved settings.
+-- The checked filters, Exclude Dungeons and the whole of the saved settings.
 local function SnapshotFilterState()
-    return Serialize({ active = core.Filters.active, db = QuestLogHelperDB })
+    local filters = core.Filters
+    return Serialize({ active = filters.active, exclude = filters.excludeDungeons, db = QuestLogHelperDB })
 end
 
 -- Checks -----------------------------------------------------------------
@@ -288,6 +289,7 @@ local function CheckFilterAPI()
         questLog.IsComplete or false,
         questLog.IsFailed or false,
         questLog.ReadyForTurnIn or false,
+        questLog.GetQuestTagInfo or false,
     }
     for _, fn in ipairs(functions) do
         if type(fn) ~= "function" then return FAIL end
@@ -362,6 +364,77 @@ local function CheckFilterModel()
     return PASS
 end
 
+-- Grey and Exclude Dungeons (QLH-006, AD-04 section 10). Pre-classified
+-- synthetic quests only; the one client read is the dungeon and raid tag ids.
+local function CheckFilterExclude()
+    local FM = core.FilterModel
+
+    local function Quest(id, completed, color, excluded, watched)
+        return { questID = id, questLogIndex = id, valid = true, completed = completed,
+            color = color, below = false, excluded = excluded, watched = watched }
+    end
+
+    -- (a) the exclusion drops excluded quests in both modes
+    local active = { completed = true, grey = true }
+    local dungeon, plain = Quest(1, true, "grey", true), Quest(2, true, "grey", false)
+    for _, mode in ipairs({ "or", "and" }) do
+        assert(FM.MatchesCombined(dungeon, active, mode), "match " .. mode)
+        assert(not FM.MatchesCombined(dungeon, active, mode, true), "excluded " .. mode)
+        assert(FM.MatchesCombined(plain, active, mode, true), "not excluded " .. mode)
+        assert(not FM.MatchesCombined(plain, {}, mode, true), "no filter " .. mode)
+    end
+
+    -- Quests: completed and excluded, completed only, excluded only. With a
+    -- positive filter the two completed ones are tracked.
+    local function Action(filters, key, exclude)
+        local watched = next(filters) ~= nil
+        return FM.ActionPlan({
+            scope = {
+                Quest(1, true, "green", true, watched),
+                Quest(2, true, "green", false, watched),
+                Quest(3, false, "green", true, false),
+            },
+            active = filters, key = key, exclude = exclude, mode = "or",
+            numWatched = watched and 2 or 0, cap = EXPECTED_WATCH_CAP, canRemove = true,
+        })
+    end
+
+    -- (b) without a positive filter the box only toggles
+    for _, before in ipairs({ false, true }) do
+        local plan = Action({}, FM.EXCLUDE, before)
+        assert(#plan.track == 0 and #plan.untrack == 0, "inactive writes")
+        assert(plan.exclude == not before, "inactive toggle")
+    end
+
+    -- (c) checking it untracks the tracked excluded match only
+    local plan = Action({ completed = true }, FM.EXCLUDE, false)
+    assert(plan.exclude == true, "checked")
+    assert(table.concat(plan.untrack, ",") == "1" and #plan.track == 0, "check")
+
+    -- (d) the last uncheck leaves excluded quests and the box alone
+    plan = Action({ completed = true }, "completed", true)
+    assert(next(plan.after) == nil and plan.exclude == true, "last uncheck state")
+    assert(table.concat(plan.untrack, ",") == "2" and #plan.track == 0, "last uncheck")
+
+    -- (e) Grey is a colour filter
+    assert(FM.Matches(Quest(1, false, "grey"), "grey"), "grey")
+    for _, color in ipairs({ "green", "yellow", "orange", "red" }) do
+        assert(not FM.Matches(Quest(1, false, color), "grey"), "grey " .. color)
+    end
+    assert(not FM.Matches(Quest(1, false, nil), "grey"), "grey without a colour")
+    assert(FM.ColorCount({ grey = true, green = true }) == 2, "colour count")
+
+    -- The client's tag ids against the ones the model excludes.
+    local consts = Constants and Constants.QuestConsts or {}
+    local tags = Enum and Enum.QuestTag or {}
+    if consts.QUEST_INFO_DUNGEON_ID ~= 81 or consts.QUEST_INFO_RAID_ID ~= 62
+        or (tags.Raid10 ~= nil and tags.Raid10 ~= 88)
+        or (tags.Raid25 ~= nil and tags.Raid25 ~= 89) then
+        return WARN
+    end
+    return PASS
+end
+
 local function CheckFilterIcon()
     local strip = core.Bulk and core.Bulk.strip
     if not strip then return SKIP end
@@ -396,6 +469,12 @@ local function CheckFilterCounts()
         end
         counts[#counts + 1] = L["FILTER_NAME_" .. key:upper()] .. " " .. n
     end
+
+    local excluded = 0
+    for _, quest in ipairs(quests) do
+        if quest.valid and quest.excluded then excluded = excluded + 1 end
+    end
+    counts[#counts + 1] = L.TEST_FILTER_EXCLUDED:format(excluded)
     return PASS, L.TEST_FILTER_COUNTS:format(table.concat(counts, ", "))
 end
 
@@ -424,6 +503,7 @@ local CHECKS = {
     { L.TEST_FILTER_API, CheckFilterAPI },
     { L.TEST_FILTER_HOOKS, CheckFilterHooks },
     { L.TEST_FILTER_MODEL, CheckFilterModel },
+    { L.TEST_FILTER_EXCLUDE, CheckFilterExclude },
     { L.TEST_FILTER_ICON, CheckFilterIcon },
     { L.TEST_FILTER_COUNTS:format("?"), CheckFilterCounts },
     { L.TEST_OPTIONS, CheckOptions },
