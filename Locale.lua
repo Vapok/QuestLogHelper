@@ -54,6 +54,14 @@ L.TEST_QUEST_COUNT = "Enumerated quests match the quest log (%s enumerated, %s r
 L.TEST_COLLAPSED = "Collapsed zones are enumerated (%s collapsed)"
 L.TEST_COLLAPSED_ZONE = "Collapsed zone %s: %d trackable quests enumerated"
 L.TEST_MODEL = "Tracking model self-check"
+-- Quest filters (QLH-003). Copy follows AD-03 section 11.6.
+L.TEST_FILTER_API = "Quest filter client APIs exist"
+L.TEST_FILTER_HOOKS = "Manual tracking hooks are installed"
+L.TEST_FILTER_MODEL = "Filter model self-check (OR and AND)"
+L.TEST_FILTER_ICON = "Filter icon fits the header strip"
+L.TEST_FILTER_COUNTS = "Filter matches: %s"
+L.TEST_OPTIONS = "Options panel is registered"
+L.TEST_FILTER_STATE_UNCHANGED = "Filter state and settings are unchanged"
 
 -- Bulk tracking (QLH-002). Copy follows ux_design_spec.md section 5 and
 -- AD-02 sections 8.5 and 11.
@@ -107,3 +115,86 @@ L.NO_UNTRACK = "Untracking is not available right now." -- New Player Experience
 -- Logged once if the quest log does not look as expected
 L.BULK_UNAVAILABLE = "Bulk tracking controls are unavailable on this client."
 L.STRIP_UNAVAILABLE = "The Track All Quests bar is unavailable; zone controls still work."
+
+-- Quest filters (QLH-003). Copy follows AD-03 sections 11.1 and 11.5.
+L.FILTER_NAME_COMPLETED = "Completed"
+L.FILTER_NAME_GREEN = "Green"
+L.FILTER_NAME_YELLOW = "Yellow"
+L.FILTER_NAME_ORANGE = "Orange"
+L.FILTER_NAME_RED = "Red"
+L.FILTER_NAME_BELOW = "Below Level"
+
+-- Filter menu. Copy follows AD-03 sections 11.1 to 11.3.
+L.FILTER_DEF_COMPLETED = "Quests ready for turn-in (?), including delivery quests. Failed quests never match."
+L.FILTER_DEF_GREEN = "Quests with a green title in the quest log."
+L.FILTER_DEF_YELLOW = "Quests with a yellow title in the quest log."
+L.FILTER_DEF_ORANGE = "Quests with an orange title in the quest log."
+L.FILTER_DEF_RED = "Quests with a red title in the quest log."
+L.FILTER_DEF_BELOW = "Quests below your level (%d), whatever their colour."
+L.FILTER_TITLE = "Quest Filters"
+L.FILTER_COMBAT_1 = "Quest filters cannot be changed in combat."
+L.FILTER_COMBAT_2 = "Pending filter updates apply when combat ends."
+
+-- Filter icon tooltip
+L.FILTER_NONE = "No filters active"
+L.FILTER_ACTIVE = "Active: %s"
+L.FILTER_MODE_OR = "Filter Mode: OR (match any checked filter)"
+L.FILTER_MODE_AND = "Filter Mode: AND (match every checked filter)"
+L.FILTER_HOVER_HINT = "Hover to choose which quests are tracked."
+L.FILTER_REPLACE_HINT = "Checking a filter tracks matching quests and untracks all others."
+L.FILTER_FOLLOW = "Tracked quests follow the active filters: new matches are tracked, quests that stop matching are untracked."
+L.FILTER_AND_COLORS = "Warning: a quest has only one colour. In AND mode, two colour filters never match any quest."
+L.FILTER_ICON_WAITING = "Tracked quest limit (%d) reached. Some matching quests are waiting."
+L.FILTER_HINT_UNCHECK = "To clear, uncheck each filter. Unchecking the last one untracks its quests."
+L.FILTER_HINT_MANUAL = "Or change any quest's tracking by hand: all filters clear and no other quest changes."
+L.FILTER_OPTIONS_HINT = "Change Filter Mode in Options > AddOns > QuestLogHelper."
+L.FILTER_OPTIONS_HINT_ACTIVE = "Change Filter Mode in Options > AddOns > QuestLogHelper. Changing it clears filters and keeps your tracked quests."
+
+-- Menu item tooltips: action and following lines
+L.FILTER_TIP_CHECK_FIRST = "Click to check: track matching quests and untrack all others."
+L.FILTER_TIP_WHILE = "While checked, new matches are tracked and quests that stop matching are untracked."
+L.FILTER_TIP_OR_CHECK = "Click to check: also track these quests (OR)."
+L.FILTER_TIP_OR_RESULT = "Quests matching any checked filter are tracked; all others are untracked."
+L.FILTER_TIP_AND_CHECK = "Click to check: narrow to quests that also match this filter (AND)."
+L.FILTER_TIP_AND_RESULT = "Only quests matching every checked filter are tracked; all others are untracked."
+L.FILTER_TIP_OR_UNCHECK = "Click to uncheck: untrack quests that match only this filter."
+L.FILTER_TIP_OR_REMAIN = "Quests matching any other checked filter are tracked; all others are untracked."
+L.FILTER_TIP_AND_UNCHECK = "Click to uncheck: widen to quests matching all your other checked filters (AND)."
+L.FILTER_TIP_AND_REMAIN = "This can track more quests. All others are untracked."
+L.FILTER_TIP_UNCHECK_LAST = "Click to uncheck: untrack the quests matching this filter."
+L.FILTER_TIP_LAST_NOTE = "This is the last active filter. No other quest changes."
+L.FILTER_TIP_INCLUDES_PRIOR = "Includes matching quests that were tracked before you checked it."
+
+-- Menu item tooltips: notes
+L.FILTER_TIP_NO_MATCH_SEARCH = "No quests matching your search match this filter."
+L.FILTER_TIP_NO_MATCH_UNCHECKED = "No quests match right now. The filter stays checked and tracks later matches."
+L.FILTER_TIP_NO_MATCH_CHECKED = "No quests match right now."
+L.FILTER_TIP_AND_NO_MATCH = "No quest matches all of these filters together right now. The filters stay checked for later matches."
+L.FILTER_TIP_SEARCH_1 = "Search active: this click changes only quests that match your search."
+L.FILTER_TIP_SEARCH_2 = "Automatic updates still cover the whole log."
+L.FILTER_TIP_CAP_WAITING = "Tracked quest limit (%d) reached. Some matches are waiting and are tracked in log order as slots free up."
+L.FILTER_TIP_CAP_WILL_LIMIT = "Tracked quest limit (%d): not every match can be tracked. Quests fill in quest log order."
+
+-- Chat window messages; core:Print adds the addon prefix.
+L.FILTERS_CLEARED_MANUAL = "Quest filters cleared by your tracking change. No other quests were changed."
+L.FILTERS_CLEARED_MODE = "Filter Mode changed. Quest filters cleared; tracked quests were not changed."
+L.FILTER_CAP_MSG = "Tracked quest limit (%d) reached. Added %d; %d left untracked."
+L.FILTER_REACTIVE_CAP_MSG = "Tracked quest limit (%d) reached. Filter matches are waiting for a free slot."
+
+-- Options panel. Copy follows AD-03 section 11.4.
+L.OPTIONS_CATEGORY = "QuestLogHelper"
+L.OPT_MODE_LABEL = "Filter Mode"
+L.MODE_OR = "OR"
+L.MODE_AND = "AND"
+L.OPT_MODE_TOOLTIP = "Chooses how checked quest filters combine. The default is OR.\n"
+    .. "Tracking is always Replace: while a filter is checked, matching quests are tracked and all others are untracked.\n"
+    .. "Changing this turns all filters off. Tracked quests are not changed.\n"
+    .. "Account-wide."
+L.OPT_OR_TIP = "A quest matches if it meets any checked filter."
+L.OPT_AND_TIP = "A quest matches only if it meets every checked filter. Two colour filters never match together."
+L.OPT_AUTOTRACK_TIP_1 = "Unchecked (default): accepting a quest or progressing an objective will not track it."
+L.OPT_AUTOTRACK_TIP_2 = "Checked: the game may track quests when you accept them or progress an objective, as it would without this addon."
+L.OPT_AUTOTRACK_TIP_3 = "Manual tracking always works. Quests you already track are not changed."
+L.OPT_AUTOTRACK_TIP_4 = "While a quest filter is checked, the filters decide: newly accepted matches are tracked and non-matches are not, whatever this setting says."
+L.OPT_AUTOTRACK_TIP_5 = "Same setting as the quest log gear menu and /qlh autotrack. Account-wide."
+L.OPTIONS_UNAVAILABLE = "The options panel is unavailable on this client; /qlh still works."

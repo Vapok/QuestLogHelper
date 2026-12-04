@@ -14,6 +14,10 @@ local EXPECTED_WATCH_CAP = 25
 -- AD-02 section 8: strip size and the vertical shift applied to the quest log.
 local STRIP_WIDTH, STRIP_HEIGHT, SHIFT = 303, 24, 28
 
+-- AD-03 section 10: filter icon centre from the strip's left edge, and the
+-- least room between it and the global control's hit rect.
+local FILTER_ICON_X, FILTER_ICON_GAP = 281, 4
+
 local PASS, WARN, FAIL, SKIP = L.TEST_PASS, L.TEST_WARN, L.TEST_FAIL, L.TEST_SKIP
 
 -- The shared string carries its own "FAIL: " for /qlh; the runner adds one too.
@@ -28,13 +32,32 @@ local function SnapshotWatches()
     return table.concat(ids, ",")
 end
 
+-- A stable text form of a value, for before and after comparisons.
+local function Serialize(value)
+    if type(value) ~= "table" then
+        return type(value) .. ":" .. tostring(value)
+    end
+    local parts = {}
+    for k, v in pairs(value) do
+        parts[#parts + 1] = Serialize(k) .. "=" .. Serialize(v)
+    end
+    table.sort(parts)
+    return "{" .. table.concat(parts, ",") .. "}"
+end
+
+-- The checked filters and the whole of the saved settings.
+local function SnapshotFilterState()
+    return Serialize({ active = core.Filters.active, db = QuestLogHelperDB })
+end
+
 -- Checks -----------------------------------------------------------------
 -- Each returns a status and, optionally, a label overriding the default.
 
 local function CheckDB()
     local db = core.db
     if type(db) ~= "table" or db ~= QuestLogHelperDB then return FAIL end
-    if db.schemaVersion ~= 1 or type(db.suppressAutoTrack) ~= "boolean" then return FAIL end
+    if db.schemaVersion ~= 2 or type(db.suppressAutoTrack) ~= "boolean" then return FAIL end
+    if db.filterMode ~= "or" and db.filterMode ~= "and" then return FAIL end
 
     local c = db.cvar
     if type(c) ~= "table" or type(c.owned) ~= "boolean" then return FAIL end
@@ -55,7 +78,7 @@ local function CheckCVarConsistent()
 
     local db = core.db
     local consistent
-    if db.suppressAutoTrack then
+    if core.AutoTrack:IsSuppressing() then
         consistent = db.cvar.owned and C_CVar.GetCVar(CVAR) == "0"
     else
         consistent = not db.cvar.owned
@@ -254,6 +277,134 @@ local function CheckModel()
     return PASS
 end
 
+-- Quest filters (QLH-003, AD-03 section 10) -------------------------------
+-- No filter is toggled, no watch is written and no setting is changed.
+
+local function CheckFilterAPI()
+    local playerInfo, questLog = C_PlayerInfo or {}, C_QuestLog or {}
+    local functions = {
+        playerInfo.GetContentDifficultyQuestForPlayer or false,
+        GetDifficultyColor or false,
+        questLog.IsComplete or false,
+        questLog.IsFailed or false,
+        questLog.ReadyForTurnIn or false,
+    }
+    for _, fn in ipairs(functions) do
+        if type(fn) ~= "function" then return FAIL end
+    end
+
+    local colors = QuestDifficultyColors
+    if type(colors) ~= "table" then return FAIL end
+    for _, entry in pairs(core.FilterModel.COLORS) do
+        if type(colors[entry]) ~= "table" then return FAIL end
+    end
+    return PASS
+end
+
+local function CheckFilterHooks()
+    return (core.Filters and core.Filters.hooksInstalled) and PASS or FAIL
+end
+
+-- Pre-classified synthetic quests only; no client data is read.
+local function CheckFilterModel()
+    local FM = core.FilterModel
+
+    -- watched: a set of quest ids
+    local function Quests(watched)
+        local function Quest(id, completed, color, below)
+            return { questID = id, questLogIndex = id, valid = true, completed = completed,
+                color = color, below = below, watched = watched[id] == true }
+        end
+        return {
+            Quest(1, false, "green", true),
+            Quest(2, true, "red", false),
+            Quest(3, true, "green", true),
+            Quest(4, false, "yellow", false),
+        }
+    end
+
+    local function Matching(active, mode)
+        local ids = {}
+        for _, quest in ipairs(Quests({})) do
+            if FM.MatchesCombined(quest, active, mode) then ids[#ids + 1] = quest.questID end
+        end
+        return table.concat(ids, ",")
+    end
+
+    local both, clash = { completed = true, green = true }, { green = true, red = true }
+    assert(Matching({}, "or") == "" and Matching({}, "and") == "", "no filter")
+    assert(Matching(both, "or") == "1,2,3", "or")
+    assert(Matching(both, "and") == "3", "and")
+    assert(Matching(clash, "and") == "", "two colours under and")
+
+    local function Action(active, key, mode, watched, numWatched, track, untrack)
+        local plan = FM.ActionPlan({ scope = Quests(watched), active = active, key = key,
+            mode = mode, numWatched = numWatched, cap = EXPECTED_WATCH_CAP, canRemove = true })
+        local what = mode .. " " .. key
+        assert(table.concat(plan.track, ",") == track, "track " .. what)
+        assert(table.concat(plan.untrack, ",") == untrack, "untrack " .. what)
+        assert((plan.after[key] == true) == not active[key], "after " .. what)
+    end
+
+    -- check; uncheck one of two in each mode; uncheck the last
+    Action({}, "completed", "or", { [4] = true }, 1, "2,3", "4")
+    Action(both, "green", "or", { [1] = true, [2] = true, [3] = true }, 3, "", "1")
+    Action(both, "green", "and", { [3] = true }, 1, "2", "")
+    Action({ completed = true }, "completed", "or",
+        { [2] = true, [3] = true, [4] = true }, 3, "", "2,3")
+
+    -- Quest 2 gains the match, quest 4 loses it, quests 1 and 3 do not change.
+    local plan = FM.ReactivePlan({ all = Quests({ [4] = true }), active = { completed = true },
+        mode = "or", memory = { false, false, true, true }, waiting = {}, numWatched = 1,
+        cap = EXPECTED_WATCH_CAP, canRemove = true })
+    assert(table.concat(plan.track, ",") == "2", "match gained")
+    assert(table.concat(plan.untrack, ",") == "4", "match lost")
+    return PASS
+end
+
+local function CheckFilterIcon()
+    local strip = core.Bulk and core.Bulk.strip
+    if not strip then return SKIP end
+    local button = core.FilterMenu and core.FilterMenu.button
+    if not button then return FAIL end
+
+    local control = core.Bulk.globalControl
+    local x, stripLeft = button:GetCenter(), strip:GetLeft()
+    local iconLeft, controlRight = button:GetLeft(), control:GetRight()
+    -- No rects until the log has been laid out.
+    if not (x and stripLeft and iconLeft and controlRight) then return SKIP end
+
+    -- A negative inset extends the hit rect beyond the control.
+    local _, rightInset = control:GetHitRectInsets()
+    local ok = Near(x - stripLeft, FILTER_ICON_X)
+        and iconLeft - (controlRight - rightInset) >= FILTER_ICON_GAP
+    return ok and PASS or FAIL
+end
+
+-- Informational: the matches of each filter in the whole log right now.
+local function CheckFilterCounts()
+    local FM = core.FilterModel
+    local quests = core.Model:Build().all
+    local playerLevel = UnitLevel("player")
+    for _, quest in ipairs(quests) do FM.Classify(quest, playerLevel) end
+
+    local counts = {}
+    for _, key in ipairs(FM.KEYS) do
+        local n = 0
+        for _, quest in ipairs(quests) do
+            if quest.valid and FM.Matches(quest, key) then n = n + 1 end
+        end
+        counts[#counts + 1] = L["FILTER_NAME_" .. key:upper()] .. " " .. n
+    end
+    return PASS, L.TEST_FILTER_COUNTS:format(table.concat(counts, ", "))
+end
+
+local function CheckOptions()
+    local options = core.Options
+    if options and options.category ~= nil then return PASS end
+    return (options and options.unavailable) and WARN or FAIL
+end
+
 local CHECKS = {
     { L.TEST_DB_SHAPE, CheckDB },
     { L.TEST_CVAR_EXISTS, CheckCVarExists },
@@ -270,6 +421,12 @@ local CHECKS = {
     { L.TEST_QUEST_COUNT:format("?", "?"), CheckQuestCount },
     { L.TEST_COLLAPSED:format("?"), CheckCollapsed },
     { L.TEST_MODEL, CheckModel },
+    { L.TEST_FILTER_API, CheckFilterAPI },
+    { L.TEST_FILTER_HOOKS, CheckFilterHooks },
+    { L.TEST_FILTER_MODEL, CheckFilterModel },
+    { L.TEST_FILTER_ICON, CheckFilterIcon },
+    { L.TEST_FILTER_COUNTS:format("?"), CheckFilterCounts },
+    { L.TEST_OPTIONS, CheckOptions },
 }
 
 -- Runner -----------------------------------------------------------------
@@ -292,10 +449,17 @@ function ST:Run()
     end
 
     local okBefore, before = pcall(SnapshotWatches)
+    local okState, stateBefore = pcall(SnapshotFilterState)
 
     for _, entry in ipairs(CHECKS) do
         RunCheck(entry[1], entry[2])
     end
+
+    -- After every other check: filters and saved settings were left alone.
+    RunCheck(L.TEST_FILTER_STATE_UNCHANGED, function()
+        if not okState then error(stateBefore, 0) end
+        return SnapshotFilterState() == stateBefore and PASS or FAIL
+    end)
 
     -- Must stay last: proves the run left tracked quests alone.
     RunCheck(L.TEST_WATCHES_UNCHANGED, function()

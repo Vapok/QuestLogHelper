@@ -44,7 +44,14 @@ function AT:Restore()
     return cur == prior or SetCVarSafe(prior)
 end
 
--- Brings the CVar in line with the setting. Safe to call repeatedly.
+-- Effective suppression: the player's setting, or a hold while any quest filter
+-- is active (AD-03 R10). The hold never changes the setting.
+function AT:IsSuppressing()
+    if core.db.suppressAutoTrack then return true end
+    return (core.Filters and core.Filters:HasActive()) and true or false
+end
+
+-- Brings the CVar in line with effective suppression. Safe to call repeatedly.
 function AT:Apply()
     local db = core.db
     if not db then return end
@@ -56,7 +63,7 @@ function AT:Apply()
     end
 
     local c = db.cvar
-    if db.suppressAutoTrack then
+    if self:IsSuppressing() then
         if not c.owned then
             c.prior, c.owned = (cur == "0") and "0" or "1", true
         elseif cur ~= "0" then
@@ -89,13 +96,16 @@ function AT:SetSuppressed(on)
     if core.db.suppressAutoTrack == on then return end
     core.db.suppressAutoTrack = on
     self:Apply()
+    if core.Options then
+        core.Options:NotifyAutoTrack()
+    end
 end
 
 function AT:OnCVarUpdate(name, value)
     if applying or name ~= CVAR then return end
 
     local db = core.db
-    if not db or not db.suppressAutoTrack or value == "0" then return end
+    if not db or value == "0" or not self:IsSuppressing() then return end
 
     db.cvar.prior = "1" -- someone wanted it on; give that back later
     if reassertQueued then return end

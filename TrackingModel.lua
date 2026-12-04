@@ -50,6 +50,7 @@ function Model:Build()
                 questID = info.questID,
                 questLogIndex = index,
                 title = info.title or "",
+                difficultyLevel = info.difficultyLevel,
                 watched = questLog.GetQuestWatchType(info.questID) ~= nil,
             }
             local list = zone and zone.quests or snapshot.orphans
