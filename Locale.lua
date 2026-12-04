@@ -54,6 +54,14 @@ L.TEST_QUEST_COUNT = "Enumerated quests match the quest log (%s enumerated, %s r
 L.TEST_COLLAPSED = "Collapsed zones are enumerated (%s collapsed)"
 L.TEST_COLLAPSED_ZONE = "Collapsed zone %s: %d trackable quests enumerated"
 L.TEST_MODEL = "Tracking model self-check"
+-- Quest filters (QLH-003). Copy follows AD-03 section 11.6.
+L.TEST_FILTER_API = "Quest filter client APIs exist"
+L.TEST_FILTER_HOOKS = "Manual tracking hooks are installed"
+L.TEST_FILTER_MODEL = "Filter model self-check (OR and AND)"
+L.TEST_FILTER_ICON = "Filter icon fits the header strip"
+L.TEST_FILTER_COUNTS = "Filter matches: %s"
+L.TEST_OPTIONS = "Options panel is registered"
+L.TEST_FILTER_STATE_UNCHANGED = "Filter state and settings are unchanged"
 
 -- Bulk tracking (QLH-002). Copy follows ux_design_spec.md section 5 and
 -- AD-02 sections 8.5 and 11.
