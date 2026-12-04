@@ -43,6 +43,17 @@ L.TEST_GEAR_MENU = "Gear menu row is registered"
 L.TEST_WATCH_CAP = "Tracked quest limit is readable (%s)"
 L.TEST_GLOBALS = "Only the expected globals exist"
 L.TEST_WATCHES_UNCHANGED = "Tracked quests are unchanged"
+L.TEST_SKIP = "SKIP"
+L.TEST_BULK_HOOKS = "Bulk tracking hooks are installed"
+L.TEST_STRIP = "Header strip and global control are built as designed"
+L.TEST_LAYOUT = "Quest log layout offsets are applied exactly once"
+L.TEST_GEOMETRY = "Header strip fits and the checkboxes form one column"
+L.TEST_STRIP_TEXT = "Header strip text matches the quest log"
+L.TEST_ZONE_PARITY = "One zone control per visible zone header (%s headers, %s controls)"
+L.TEST_QUEST_COUNT = "Enumerated quests match the quest log (%s enumerated, %s reported)"
+L.TEST_COLLAPSED = "Collapsed zones are enumerated (%s collapsed)"
+L.TEST_COLLAPSED_ZONE = "Collapsed zone %s: %d trackable quests enumerated"
+L.TEST_MODEL = "Tracking model self-check"
 
 -- Bulk tracking (QLH-002). Copy follows ux_design_spec.md section 5 and
 -- AD-02 sections 8.5 and 11.

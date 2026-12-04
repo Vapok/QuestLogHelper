@@ -14,19 +14,6 @@ local EXPECTED_WATCH_CAP = 25
 -- AD-02 section 8: strip size and the vertical shift applied to the quest log.
 local STRIP_WIDTH, STRIP_HEIGHT, SHIFT = 303, 24, 28
 
--- QLH-002 labels, added to the shared locale table.
-L.TEST_SKIP = "SKIP"
-L.TEST_BULK_HOOKS = "Bulk tracking hooks are installed"
-L.TEST_STRIP = "Header strip and global control are built as designed"
-L.TEST_LAYOUT = "Quest log layout offsets are applied exactly once"
-L.TEST_GEOMETRY = "Header strip fits and the checkboxes form one column"
-L.TEST_STRIP_TEXT = "Header strip text matches the quest log"
-L.TEST_ZONE_PARITY = "One zone control per visible zone header (%s headers, %s controls)"
-L.TEST_QUEST_COUNT = "Enumerated quests match the quest log (%s enumerated, %s reported)"
-L.TEST_COLLAPSED = "Collapsed zones are enumerated (%s collapsed)"
-L.TEST_COLLAPSED_ZONE = "Collapsed zone %s: %d trackable quests enumerated"
-L.TEST_MODEL = "Tracking model self-check"
-
 local PASS, WARN, FAIL, SKIP = L.TEST_PASS, L.TEST_WARN, L.TEST_FAIL, L.TEST_SKIP
 
 -- The shared string carries its own "FAIL: " for /qlh; the runner adds one too.
