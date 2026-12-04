@@ -107,3 +107,17 @@ L.NO_UNTRACK = "Untracking is not available right now." -- New Player Experience
 -- Logged once if the quest log does not look as expected
 L.BULK_UNAVAILABLE = "Bulk tracking controls are unavailable on this client."
 L.STRIP_UNAVAILABLE = "The Track All Quests bar is unavailable; zone controls still work."
+
+-- Quest filters (QLH-003). Copy follows AD-03 sections 11.1 and 11.5.
+L.FILTER_NAME_COMPLETED = "Completed"
+L.FILTER_NAME_GREEN = "Green"
+L.FILTER_NAME_YELLOW = "Yellow"
+L.FILTER_NAME_ORANGE = "Orange"
+L.FILTER_NAME_RED = "Red"
+L.FILTER_NAME_BELOW = "Below Level"
+
+-- Chat window messages; core:Print adds the addon prefix.
+L.FILTERS_CLEARED_MANUAL = "Quest filters cleared by your tracking change. No other quests were changed."
+L.FILTERS_CLEARED_MODE = "Filter Mode changed. Quest filters cleared; tracked quests were not changed."
+L.FILTER_CAP_MSG = "Tracked quest limit (%d) reached. Added %d; %d left untracked."
+L.FILTER_REACTIVE_CAP_MSG = "Tracked quest limit (%d) reached. Filter matches are waiting for a free slot."
