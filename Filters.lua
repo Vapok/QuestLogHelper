@@ -14,7 +14,8 @@ local FM = core.FilterModel
 
 local Filters = {
     filtersInCombat = FILTERS_IN_COMBAT,
-    active = {},        -- { [key] = true }
+    active = {},        -- { [key] = true }, positive filters only
+    excludeDungeons = false, -- the Exclude Dungeons modifier (AD-04 section 2)
     memory = {},        -- [questID] = last evaluated match result
     waiting = {},       -- [questID] = true: matches the cap kept untracked
     newQuests = {},
@@ -42,6 +43,17 @@ end
 
 function Filters:IsActive(key)
     return self.active[key] == true
+end
+
+-- Whether the box is checked: a positive filter or Exclude Dungeons.
+function Filters:IsChecked(key)
+    if key == FM.EXCLUDE then return self.excludeDungeons end
+    return self:IsActive(key)
+end
+
+-- Exclude Dungeons is in effect only beside a positive filter.
+function Filters:IsExcluding()
+    return self.excludeDungeons and self:HasActive()
 end
 
 function Filters:Mode()
@@ -195,6 +207,7 @@ local function Reevaluate()
         all = snapshot.all,
         active = Filters.active,
         mode = Filters:Mode(),
+        exclude = Filters.excludeDungeons,
         memory = Filters.memory,
         waiting = Filters.waiting,
         newQuests = Filters.newQuests,
@@ -253,8 +266,10 @@ end
 local CLEAR_NOTICES = { manual = "FILTERS_CLEARED_MANUAL", mode = "FILTERS_CLEARED_MODE" }
 
 -- reason: "manual", "mode" or "silent". Tracked quests are never changed.
+-- Exclude Dungeons is unchecked only when a manual or mode clear turns off a
+-- positive filter; on its own it stays checked (AD-04 section 4.4).
 function Filters:Clear(reason)
-    local wasActive = self:HasActive()
+    local wasActive = self:HasActive() -- positive filters only
 
     self.active, self.memory, self.waiting = {}, {}, {}
     self.newQuests, self.progressed, self.automaticAdds = {}, {}, {}
@@ -262,6 +277,9 @@ function Filters:Clear(reason)
     self.levelTarget, self.deferred = nil, nil
     levelRetries = 0
     self.capLatched = false
+    if wasActive and reason ~= "silent" then
+        self.excludeDungeons = false
+    end
 
     -- Always: a click may have emptied the set already, and the CVar hold must
     -- still be released.
@@ -276,13 +294,14 @@ end
 
 -- Filter action -----------------------------------------------------------
 
--- The FM.ActionPlan arguments for a click on one filter. The snapshot must have
--- just been built.
+-- The FM.ActionPlan arguments for a click on one filter or on Exclude Dungeons.
+-- The snapshot must have just been built.
 local function ActionArgs(key, search)
     return {
         scope = Model.scopeQuests(nil, search),
         active = Filters.active,
         key = key,
+        exclude = Filters.excludeDungeons,
         mode = Filters:Mode(),
         numWatched = C_QuestLog.GetNumQuestWatches(),
         cap = Model:Cap(),
@@ -298,7 +317,12 @@ function Filters:Describe(key)
     local info = FM.DescribePlan(ActionArgs(key, search))
 
     info.searchActive = search.active
-    info.waiting = info.checked and AnyWaiting(snapshot.all, key)
+    if key == FM.EXCLUDE then
+        -- Waiting ids are matches of the checked filters, so any of them counts.
+        info.waiting = info.positive and next(self.waiting) ~= nil
+    else
+        info.waiting = info.checked and AnyWaiting(snapshot.all, key)
+    end
     info.playerLevel = playerLevel
     return info
 end
@@ -315,7 +339,8 @@ local function Baseline(snapshot, plan, added, refused)
     for _, quest in ipairs(snapshot.all) do
         if quest.valid then
             local id = quest.questID
-            local match = FM.MatchesCombined(quest, Filters.active, mode)
+            local match = FM.MatchesCombined(quest, Filters.active, mode,
+                Filters.excludeDungeons)
             memory[id] = match
             if match and Filters.waiting[id] and not quest.watched and not tracked[id] then
                 waiting[id] = true
@@ -329,7 +354,7 @@ local function Baseline(snapshot, plan, added, refused)
     Filters.memory, Filters.waiting = memory, waiting
 end
 
--- A click on one filter.
+-- A click on one filter or on Exclude Dungeons (key FM.EXCLUDE).
 function Filters:Toggle(key)
     if not self.filtersInCombat and InCombatLockdown() then return end
 
@@ -343,8 +368,8 @@ function Filters:Toggle(key)
     local added, refused = ApplyWrites(plan.untrack, plan.track, cap)
 
     local wasEmpty = not self:HasActive()
-    self.active = plan.after
-    local checked = self:IsActive(key)
+    self.active, self.excludeDungeons = plan.after, plan.exclude
+    local checked = self:IsChecked(key)
 
     if not self:HasActive() then
         self:Clear("silent")
@@ -419,6 +444,8 @@ Chain("PLAYER_LOGIN", InstallHooks)
 
 Watch("QUEST_LOG_UPDATE")
 Watch("QUEST_TURNED_IN")
+-- Quest data that loads late can change a tag or level (AD-04 section 0.2).
+Watch("QUEST_DATA_LOAD_RESULT")
 
 Watch("QUEST_ACCEPTED", function(questID)
     Filters.newQuests[questID] = true
