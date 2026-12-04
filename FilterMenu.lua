@@ -18,11 +18,12 @@ local ROW_HIGHLIGHT = "Interface\\QuestFrame\\UI-QuestTitleHighlight"
 local ICON_SIZE, ICON_X = 20, 281        -- CENTER from the strip's LEFT
 local PRESSED_SHADE = 0.68
 
-local MIN_WIDTH, MAX_WIDTH, MENU_HEIGHT = 160, 240, 177 -- 7 u extra under the last row: uneven backdrop art (AD-03 §17)
-local LABEL_X, LABEL_GAP, CUE_SPACE = 28, 8, 32
+local MIN_WIDTH, MAX_WIDTH, MENU_HEIGHT = 160, 240, 204 -- insets 8 top / 15 bottom: uneven backdrop art (AD-03 §17, AD-04 §7.2)
+local LABEL_X, LABEL_GAP, CUE_SPACE, TEXT_SPACE = 28, 8, 32, 12
 local ROW_INSET, ROW_HEIGHT = 4, 20
-local ROW_Y = { completed = 18, grey = 45, green = 65, yellow = 85, orange = 105, red = 125, below = 152 }
-local SEPARATOR_Y = { 31.5, 138.5 }
+local ROW_Y = { excludeDungeons = 18, completed = 45, grey = 72, green = 92,
+                yellow = 112, orange = 132, red = 152, below = 179 }
+local SEPARATOR_Y = { 31.5, 58.5, 165.5 }
 local SCREEN_ROOM = 14 + 320             -- item tooltip gap and width
 
 local OPEN_DELAY, CLOSE_DELAY = 0.10, 0.20
@@ -37,6 +38,8 @@ local COLOR_REASON = { 1, 64 / 255, 64 / 255 }             -- #FF4040
 local COLOR_DISABLED = { 150 / 255, 150 / 255, 150 / 255 } -- #969696
 local COLOR_ROW_DISABLED = { 118 / 255, 118 / 255, 118 / 255 } -- #767676
 local COLOR_SEPARATOR = { 78 / 255, 63 / 255, 45 / 255 }   -- #4E3F2D
+local COLOR_HOLE = { 11 / 255, 8 / 255, 6 / 255 }          -- #0B0806
+local DISABLED_ROW_ALPHA = 0.6
 
 local FilterMenu = { rows = {} }
 core.FilterMenu = FilterMenu
@@ -246,8 +249,10 @@ local function RefreshIcon(blocked)
     button.Glow:SetAlpha(blocked and 0 or 1)
 end
 
--- Two states only: the box, plus the check mark while the filter is on.
--- Difficulty colours are read from the client's table every time.
+-- Two states only: the box, plus the check mark while the box is checked.
+-- Difficulty colours are read from the client's table every time. A disabled
+-- row also fades and hollows its swatch, since grey alone is too close to the
+-- Grey filter's colour (AD-04 section 7.6).
 local function RefreshRow(row, blocked)
     local difficulty = FM.COLORS[row.key]
     local r, g, b = 1, 1, 1
@@ -259,11 +264,13 @@ local function RefreshRow(row, blocked)
         r, g, b = unpack(COLOR_ROW_DISABLED)
     end
 
-    row.Check:SetShown(Filters:IsActive(row.key))
+    row:SetAlpha(blocked and DISABLED_ROW_ALPHA or 1)
+    row.Check:SetShown(Filters:IsChecked(row.key))
     row.Box:SetDesaturated(blocked)
     row.Label:SetTextColor(r, g, b)
     if row.Swatch then
         row.Swatch:SetColorTexture(r, g, b)
+        row.SwatchHole:SetShown(blocked)
     end
     if row.Cue then
         local shade = blocked and COLOR_ROW_DISABLED[1] or 1
@@ -316,19 +323,20 @@ function FilterMenu:Close()
     HideOwnTooltips()
 end
 
--- Width follows the longest label; beyond the maximum, labels are truncated.
+-- Width follows the widest row, reserving cue space only on rows with a cue;
+-- beyond the maximum, labels are truncated.
 local function LayoutWidth()
-    local longest = 0
+    local needed = 0
     for _, row in ipairs(FilterMenu.rows) do
-        longest = math.max(longest, row.Label:GetUnboundedStringWidth())
+        local reserve = row.hasCue and (LABEL_GAP + CUE_SPACE) or TEXT_SPACE
+        needed = math.max(needed, LABEL_X + row.Label:GetUnboundedStringWidth() + reserve)
     end
-    local width = math.ceil(LABEL_X + longest + LABEL_GAP + CUE_SPACE)
-    width = math.min(math.max(width, MIN_WIDTH), MAX_WIDTH)
+    local width = math.min(math.max(math.ceil(needed), MIN_WIDTH), MAX_WIDTH)
 
     FilterMenu.menu:SetSize(width, MENU_HEIGHT)
     for _, row in ipairs(FilterMenu.rows) do
         row:SetWidth(width - 2 * ROW_INSET)
-        row.Label:SetWidth(width - LABEL_X - CUE_SPACE)
+        row.Label:SetWidth(width - LABEL_X - (row.hasCue and CUE_SPACE or TEXT_SPACE))
     end
     return width
 end
@@ -501,6 +509,7 @@ end
 local function CreateRow(menu, key)
     local row = CreateFrame("Button", nil, menu)
     row.key = key
+    row.hasCue = key == "completed" or FM.COLORS[key] ~= nil
     row:SetSize(MIN_WIDTH - 2 * ROW_INSET, ROW_HEIGHT)
     row:SetPoint("TOPLEFT", menu, "TOPLEFT", ROW_INSET, -(ROW_Y[key] - ROW_HEIGHT / 2))
     row:RegisterForClicks("AnyUp")
@@ -527,6 +536,11 @@ local function CreateRow(menu, key)
         row.Swatch = row:CreateTexture(nil, "ARTWORK")
         row.Swatch:SetSize(10, 10)
         row.Swatch:SetPoint("CENTER", row, "RIGHT", -12, 0)
+        row.SwatchHole = row:CreateTexture(nil, "ARTWORK", nil, 1)
+        row.SwatchHole:SetSize(6, 6)
+        row.SwatchHole:SetPoint("CENTER", row.Swatch, "CENTER", 0, 0)
+        row.SwatchHole:SetColorTexture(unpack(COLOR_HOLE))
+        row.SwatchHole:Hide()
     end
 
     row.Highlight = row:CreateTexture(nil, "HIGHLIGHT")
@@ -552,7 +566,7 @@ function FilterMenu:Ensure()
     self.button = CreateIcon(strip)
     self.driver = CreateFrame("Frame", nil, self.button) -- stops when it hides
     self.menu = CreateMenu(strip)
-    for i, key in ipairs(FM.KEYS) do
+    for i, key in ipairs(FM.MENU_KEYS) do
         self.rows[i] = CreateRow(self.menu, key)
     end
 
