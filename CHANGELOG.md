@@ -2,6 +2,33 @@
 
 All notable changes to QuestLogHelper are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-04
+
+### Added
+
+**Quest filters (QLH-003)**
+
+- Filter icon on the header bar. Hover over it to open a menu with **Completed**, **Green**, **Yellow**, **Orange**, **Red** and **Below Level**.
+- **Completed** covers quests ready for turn-in, including delivery quests with no objectives. Failed quests never match.
+- While a filter is checked, matching quests are tracked and all others are untracked. Tracking updates as quests are accepted, completed or failed, and as you level up.
+- Unchecking one of several filters applies the ones still checked. Unchecking the last one untracks the quests matching it.
+- Matches are tracked in log order up to the limit of 25, with a chat message if some don't fit. Waiting matches are tracked as slots free up.
+- Collapsed zones are included. While searching, checking or unchecking a filter only changes quests that match the search.
+- Changing tracking by hand turns all filters off without touching your other quests, and prints a chat notice.
+- Filter selections are not saved: they start unchecked after login, `/reload` or a character switch.
+
+**Options panel (QLH-003)**
+
+- New panel under **Options → AddOns → QuestLogHelper**.
+- **Filter Mode:** `OR` (default) tracks quests matching any checked filter, and `AND` only those matching every checked filter. Switching modes turns filters off and leaves tracked quests as they are.
+- **Auto-Track Quests**, kept in sync with the gear menu and `/qlh autotrack`.
+
+### Changed
+
+- The header bar is now titled **Quest Tracking Filters** instead of **Track All Quests** (QLH-004).
+- While a filter is checked, the filters decide whether newly accepted quests are tracked, whatever the Auto-Track Quests setting says (QLH-003).
+- `/qlh test` now also checks the quest filters and the options panel (QLH-003).
+
 ## [1.0.0] - 2026-12-04
 
 First release, for World of Warcraft: Forever (`1.60.1`, Interface `16001`).
