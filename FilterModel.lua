@@ -13,14 +13,23 @@ core.FilterModel = FM
 -- globals at call time; tests may replace it.
 FM.api = setmetatable({}, { __index = _G })
 
-FM.KEYS = { "completed", "green", "yellow", "orange", "red", "below" } -- menu order
+FM.EXCLUDE = "excludeDungeons" -- the modifier; never in an active set
+-- Positive filters, menu order.
+FM.KEYS = { "completed", "grey", "green", "yellow", "orange", "red", "below" }
+FM.MENU_KEYS = { "excludeDungeons", "completed", "grey", "green", "yellow", "orange", "red", "below" }
 -- Colour filter key to its QuestDifficultyColors entry.
-FM.COLORS = { green = "standard", yellow = "difficult", orange = "verydifficult", red = "impossible" }
+FM.COLORS = { grey = "trivial", green = "standard", yellow = "difficult",
+              orange = "verydifficult", red = "impossible" }
+-- Dungeon 81, Raid 62, Raid10 88, Raid25 89 (Constants.QuestConsts and
+-- Enum.QuestTag; Blizzard's QUEST_TAG_DUNGEON_TYPES). Elite/Group 1, PvP 41 and
+-- Heroic 85 are not excluded. AD-04 section 0.1.
+FM.EXCLUDED_TAGS = { [81] = true, [62] = true, [88] = true, [89] = true }
 
 -- Classification ----------------------------------------------------------
 
--- Adds quest.valid, quest.completed, quest.color and quest.below. Call once per
--- snapshot. An invalid quest (level not loaded yet) is skipped by every plan.
+-- Adds quest.valid, quest.completed, quest.color, quest.excluded and quest.below.
+-- Call once per snapshot. An invalid quest (level not loaded yet) is skipped by
+-- every plan.
 function FM.Classify(quest, playerLevel)
     local api = FM.api
     local questLog = api.C_QuestLog
@@ -34,11 +43,18 @@ function FM.Classify(quest, playerLevel)
     -- The same call as the log row, mapped by identity against the entries.
     local color = api.GetDifficultyColor(api.C_PlayerInfo.GetContentDifficultyQuestForPlayer(id))
     local colors = api.QuestDifficultyColors
-    quest.color = (color == colors.standard and "green")
+    quest.color = (color == colors.trivial and "grey")
+        or (color == colors.standard and "green")
         or (color == colors.difficult and "yellow")
         or (color == colors.verydifficult and "orange")
         or (color == colors.impossible and "red")
-        or "grey"
+        or nil -- matches no colour filter
+
+    -- The same call as the log row's tag text. nil (untagged or not loaded yet)
+    -- is not excluded.
+    local getTag = questLog.GetQuestTagInfo
+    local tag = type(getTag) == "function" and getTag(id) or nil
+    quest.excluded = type(tag) == "table" and FM.EXCLUDED_TAGS[tag.tagID] == true
 
     quest.below = quest.valid and level < playerLevel
 end
@@ -73,7 +89,9 @@ function FM.MatchesAll(quest, active)
 end
 
 -- mode is "or" or "and"; anything else is treated as "or".
-function FM.MatchesCombined(quest, active, mode)
+-- exclude: Exclude Dungeons is checked. It only ever narrows a match.
+function FM.MatchesCombined(quest, active, mode, exclude)
+    if exclude and quest.excluded then return false end
     if mode == "and" then return FM.MatchesAll(quest, active) end
     return FM.MatchesAny(quest, active)
 end
@@ -130,11 +148,17 @@ end
 
 -- What a click on one filter does. Tracking is always Replace.
 -- args: scope (classified quests: the whole log, or the search matches),
---       active (set before the click), key, mode, numWatched, cap, canRemove
--- returns { after = set, untrack = {ids}, track = {ids}, waiting = {ids},
---           untrackBlocked = n }
+--       active (positive filters before the click), key (may be FM.EXCLUDE),
+--       exclude (Exclude Dungeons before the click), mode, numWatched, cap,
+--       canRemove
+-- returns { after = set, exclude = bool, untrack = {ids}, track = {ids},
+--           waiting = {ids}, untrackBlocked = n }
 function FM.ActionPlan(args)
-    local after = {}
+    local isExclude = args.key == FM.EXCLUDE
+    local exclude = args.exclude == true
+    if isExclude then exclude = not exclude end -- the state after the click
+
+    local after = {} -- positive keys only
     for _, key in ipairs(FM.KEYS) do
         local checked = args.active[key] and true or false
         if key == args.key then checked = not checked end
@@ -145,22 +169,25 @@ function FM.ActionPlan(args)
     local untrack, wanted = {}, {}
     for _, quest in ipairs(ValidInLogOrder(args.scope)) do
         if remaining then
-            local match = FM.MatchesCombined(quest, after, args.mode)
+            local match = FM.MatchesCombined(quest, after, args.mode, exclude)
             if quest.watched and not match then
                 untrack[#untrack + 1] = quest.questID
             elseif match and not quest.watched then
                 wanted[#wanted + 1] = quest.questID
             end
-        elseif quest.watched and FM.Matches(quest, args.key) then
+        elseif not isExclude and quest.watched and FM.Matches(quest, args.key)
+            and not (exclude and quest.excluded) then
             -- Unchecking the last filter: only its own matches are untracked.
             untrack[#untrack + 1] = quest.questID
         end
+        -- Exclude Dungeons without a positive filter is inactive: no changes.
     end
 
     local track, waiting, blocked
     untrack, track, waiting, blocked = ApplyCap(untrack, wanted, args)
     return {
         after = after,
+        exclude = exclude,
         untrack = untrack,
         track = track,
         waiting = waiting,
@@ -168,12 +195,36 @@ function FM.ActionPlan(args)
     }
 end
 
+-- The description of an Exclude Dungeons click (AD-04 section 3.5).
+local function DescribeExclude(args, plan, mode)
+    local excludedMatches = 0
+    for _, quest in ipairs(args.scope) do
+        if quest.valid and quest.excluded and FM.MatchesCombined(quest, args.active, mode) then
+            excludedMatches = excludedMatches + 1
+        end
+    end
+
+    return {
+        isExclude = true,
+        mode = mode,
+        checked = args.exclude == true,
+        positive = next(args.active) ~= nil,
+        excludedMatches = excludedMatches,
+        capLimited = #plan.waiting > 0,
+        noUntrack = plan.untrackBlocked > 0,
+    }
+end
+
 -- The model-derived description of a click, from a dry run of ActionPlan. Takes
--- the ActionPlan args; the field names are those of AD-03 section 7.5.
+-- the ActionPlan args; the field names are those of AD-03 section 7.5 and AD-04
+-- section 3.5. Match counts apply the exclusion; the raw ones ignore it.
 function FM.DescribePlan(args)
     local plan = FM.ActionPlan(args)
     local mode = args.mode == "and" and "and" or "or"
+    if args.key == FM.EXCLUDE then return DescribeExclude(args, plan, mode) end
+
     local checked = args.active[args.key] and true or false
+    local exclude = args.exclude == true
     -- The resulting set for a check, the current set for a checked filter.
     local set = checked and args.active or plan.after
 
@@ -183,10 +234,19 @@ function FM.DescribePlan(args)
     end
 
     local scopeMatches, combinedMatches = 0, 0
+    local rawScopeMatches, rawCombinedMatches = 0, 0
     for _, quest in ipairs(args.scope) do
         if quest.valid then
-            if FM.Matches(quest, args.key) then scopeMatches = scopeMatches + 1 end
-            if FM.MatchesCombined(quest, set, mode) then combinedMatches = combinedMatches + 1 end
+            if FM.Matches(quest, args.key) then
+                rawScopeMatches = rawScopeMatches + 1
+                if not (exclude and quest.excluded) then scopeMatches = scopeMatches + 1 end
+            end
+            if FM.MatchesCombined(quest, set, mode) then
+                rawCombinedMatches = rawCombinedMatches + 1
+            end
+            if FM.MatchesCombined(quest, set, mode, exclude) then
+                combinedMatches = combinedMatches + 1
+            end
         end
     end
 
@@ -196,6 +256,9 @@ function FM.DescribePlan(args)
         others = others,
         scopeMatches = scopeMatches,
         combinedMatches = combinedMatches,
+        rawScopeMatches = rawScopeMatches,
+        rawCombinedMatches = rawCombinedMatches,
+        excluding = exclude,
         colorClash = mode == "and" and FM.ColorCount(set) >= 2,
         capLimited = #plan.waiting > 0,
         noUntrack = plan.untrackBlocked > 0,
@@ -204,8 +267,8 @@ end
 
 -- What a quest log change does while at least one filter is active. Only new
 -- quests, quests whose match result changed and waiting matches are touched.
--- args: all (classified quests of the whole log), active, mode, memory, waiting,
---       newQuests, automaticAdds, numWatched, cap, canRemove
+-- args: all (classified quests of the whole log), active, mode, exclude, memory,
+--       waiting, newQuests, automaticAdds, numWatched, cap, canRemove
 -- returns { untrack = {ids}, track = {ids}, waiting = {[id]=true},
 --           memory = {[id]=bool}, consumed = {[id]=true}, capMiss = bool,
 --           untrackBlocked = n }
@@ -225,7 +288,7 @@ function FM.ReactivePlan(args)
     local untrack, wanted, consumed = {}, {}, {}
     for _, quest in ipairs(ValidInLogOrder(args.all)) do
         local id = quest.questID
-        local match = FM.MatchesCombined(quest, args.active, args.mode)
+        local match = FM.MatchesCombined(quest, args.active, args.mode, args.exclude)
         local want, drop = false, false
 
         -- The first step that fits applies.

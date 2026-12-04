@@ -62,6 +62,9 @@ L.TEST_FILTER_ICON = "Filter icon fits the header strip"
 L.TEST_FILTER_COUNTS = "Filter matches: %s"
 L.TEST_OPTIONS = "Options panel is registered"
 L.TEST_FILTER_STATE_UNCHANGED = "Filter state and settings are unchanged"
+-- Grey and Exclude Dungeons (QLH-006). Copy follows AD-04 section 11.5.
+L.TEST_FILTER_EXCLUDE = "Grey and Exclude Dungeons self-check (dungeon and raid tags)"
+L.TEST_FILTER_EXCLUDED = "Dungeon or raid %d"
 
 -- Bulk tracking (QLH-002). Copy follows ux_design_spec.md section 5 and
 -- AD-02 sections 8.5 and 11.
@@ -118,25 +121,31 @@ L.STRIP_UNAVAILABLE = "The Track All Quests bar is unavailable; zone controls st
 
 -- Quest filters (QLH-003). Copy follows AD-03 sections 11.1 and 11.5.
 L.FILTER_NAME_COMPLETED = "Completed"
+L.FILTER_NAME_GREY = "Grey"
 L.FILTER_NAME_GREEN = "Green"
 L.FILTER_NAME_YELLOW = "Yellow"
 L.FILTER_NAME_ORANGE = "Orange"
 L.FILTER_NAME_RED = "Red"
 L.FILTER_NAME_BELOW = "Below Level"
+L.FILTER_NAME_EXCLUDEDUNGEONS = "Exclude Dungeons"
 
 -- Filter menu. Copy follows AD-03 sections 11.1 to 11.3.
 L.FILTER_DEF_COMPLETED = "Quests ready for turn-in (?), including delivery quests. Failed quests never match."
+L.FILTER_DEF_GREY = "Quests with a grey title in the quest log."
 L.FILTER_DEF_GREEN = "Quests with a green title in the quest log."
 L.FILTER_DEF_YELLOW = "Quests with a yellow title in the quest log."
 L.FILTER_DEF_ORANGE = "Quests with an orange title in the quest log."
 L.FILTER_DEF_RED = "Quests with a red title in the quest log."
 L.FILTER_DEF_BELOW = "Quests below your level (%d), whatever their colour."
+L.FILTER_DEF_EXCLUDEDUNGEONS = "Keeps dungeon and raid quests out of your filters, including completed ones. Elite, Group and PvP quests are not excluded."
 L.FILTER_TITLE = "Quest Filters"
 L.FILTER_COMBAT_1 = "Quest filters cannot be changed in combat."
 L.FILTER_COMBAT_2 = "Pending filter updates apply when combat ends."
 
 -- Filter icon tooltip
 L.FILTER_NONE = "No filters active"
+L.FILTER_EXCLUDE_WAITING = "Exclude Dungeons is checked and waiting for a filter."
+L.FILTER_EXCLUDING = "Excluding dungeon and raid quests."
 L.FILTER_ACTIVE = "Active: %s"
 L.FILTER_MODE_OR = "Filter Mode: OR (match any checked filter)"
 L.FILTER_MODE_AND = "Filter Mode: AND (match every checked filter)"
@@ -147,6 +156,8 @@ L.FILTER_AND_COLORS = "Warning: a quest has only one colour. In AND mode, two co
 L.FILTER_ICON_WAITING = "Tracked quest limit (%d) reached. Some matching quests are waiting."
 L.FILTER_HINT_UNCHECK = "To clear, uncheck each filter. Unchecking the last one untracks its quests."
 L.FILTER_HINT_MANUAL = "Or change any quest's tracking by hand: all filters clear and no other quest changes."
+L.FILTER_HINT_UNCHECK_EXCL = "To clear, uncheck each filter. Unchecking the last one untracks its quests. Exclude Dungeons stays checked."
+L.FILTER_HINT_MANUAL_EXCL = "Or change any quest's tracking by hand: every box clears and no other quest changes."
 L.FILTER_OPTIONS_HINT = "Change Filter Mode in Options > AddOns > QuestLogHelper."
 L.FILTER_OPTIONS_HINT_ACTIVE = "Change Filter Mode in Options > AddOns > QuestLogHelper. Changing it clears filters and keeps your tracked quests."
 
@@ -175,6 +186,24 @@ L.FILTER_TIP_SEARCH_2 = "Automatic updates still cover the whole log."
 L.FILTER_TIP_CAP_WAITING = "Tracked quest limit (%d) reached. Some matches are waiting and are tracked in log order as slots free up."
 L.FILTER_TIP_CAP_WILL_LIMIT = "Tracked quest limit (%d): not every match can be tracked. Quests fill in quest log order."
 
+-- Exclude Dungeons tooltip. Copy follows AD-04 section 11.3.
+L.EXCLUDE_TIP_CHECK_IDLE = "Click to check: it waits until you check a filter."
+L.EXCLUDE_TIP_ALONE = "On its own it changes no quest tracking."
+L.EXCLUDE_TIP_WAITING = "Checked, not in effect: waiting for a filter below."
+L.EXCLUDE_TIP_UNCHECK_IDLE = "Click to uncheck."
+L.EXCLUDE_TIP_CHECK = "Click to check: untrack dungeon and raid quests."
+L.EXCLUDE_TIP_CHECK_RESULT = "Your checked filters will skip them."
+L.EXCLUDE_TIP_IN_EFFECT = "In effect: dungeon and raid quests are excluded."
+L.EXCLUDE_TIP_UNCHECK = "Click to uncheck: also track dungeon and raid quests that match your filters."
+L.EXCLUDE_TIP_UNCHECK_RESULT = "Quests that match no checked filter stay untracked."
+L.EXCLUDE_TIP_NO_MATCH = "No dungeon or raid quests match your filters right now."
+L.EXCLUDE_TIP_NO_MATCH_SEARCH = "No dungeon or raid quests matching your search match your filters."
+
+-- Positive item tooltips while Exclude Dungeons is checked
+L.FILTER_TIP_EXCLUDING = "Exclude Dungeons is checked: dungeon and raid quests do not match."
+L.FILTER_TIP_LAST_NOTE_EXCL = "This is the last active filter. Dungeon and raid quests are not changed, and Exclude Dungeons stays checked."
+L.FILTER_TIP_ONLY_EXCLUDED = "Only dungeon or raid quests match this filter right now, and they are excluded."
+
 -- Chat window messages; core:Print adds the addon prefix.
 L.FILTERS_CLEARED_MANUAL = "Quest filters cleared by your tracking change. No other quests were changed."
 L.FILTERS_CLEARED_MODE = "Filter Mode changed. Quest filters cleared; tracked quests were not changed."
@@ -195,6 +224,6 @@ L.OPT_AND_TIP = "A quest matches only if it meets every checked filter. Two colo
 L.OPT_AUTOTRACK_TIP_1 = "Unchecked (default): accepting a quest or progressing an objective will not track it."
 L.OPT_AUTOTRACK_TIP_2 = "Checked: the game may track quests when you accept them or progress an objective, as it would without this addon."
 L.OPT_AUTOTRACK_TIP_3 = "Manual tracking always works. Quests you already track are not changed."
-L.OPT_AUTOTRACK_TIP_4 = "While a quest filter is checked, the filters decide: newly accepted matches are tracked and non-matches are not, whatever this setting says."
+L.OPT_AUTOTRACK_TIP_4 = "While a quest filter is checked (Exclude Dungeons alone does not count), the filters decide: newly accepted matches are tracked and non-matches are not, whatever this setting says."
 L.OPT_AUTOTRACK_TIP_5 = "Same setting as the quest log gear menu and /qlh autotrack. Account-wide."
 L.OPTIONS_UNAVAILABLE = "The options panel is unavailable on this client; /qlh still works."

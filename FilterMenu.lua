@@ -18,11 +18,12 @@ local ROW_HIGHLIGHT = "Interface\\QuestFrame\\UI-QuestTitleHighlight"
 local ICON_SIZE, ICON_X = 20, 281        -- CENTER from the strip's LEFT
 local PRESSED_SHADE = 0.68
 
-local MIN_WIDTH, MAX_WIDTH, MENU_HEIGHT = 160, 240, 157 -- 7 u extra under the last row: uneven backdrop art (AD-03 §17)
-local LABEL_X, LABEL_GAP, CUE_SPACE = 28, 8, 32
+local MIN_WIDTH, MAX_WIDTH, MENU_HEIGHT = 160, 240, 204 -- insets 8 top / 15 bottom: uneven backdrop art (AD-03 §17, AD-04 §7.2)
+local LABEL_X, LABEL_GAP, CUE_SPACE, TEXT_SPACE = 28, 8, 32, 12
 local ROW_INSET, ROW_HEIGHT = 4, 20
-local ROW_Y = { completed = 18, green = 45, yellow = 65, orange = 85, red = 105, below = 132 }
-local SEPARATOR_Y = { 31.5, 118.5 }
+local ROW_Y = { excludeDungeons = 18, completed = 45, grey = 72, green = 92,
+                yellow = 112, orange = 132, red = 152, below = 179 }
+local SEPARATOR_Y = { 31.5, 58.5, 165.5 }
 local SCREEN_ROOM = 14 + 320             -- item tooltip gap and width
 
 local OPEN_DELAY, CLOSE_DELAY = 0.10, 0.20
@@ -37,6 +38,8 @@ local COLOR_REASON = { 1, 64 / 255, 64 / 255 }             -- #FF4040
 local COLOR_DISABLED = { 150 / 255, 150 / 255, 150 / 255 } -- #969696
 local COLOR_ROW_DISABLED = { 118 / 255, 118 / 255, 118 / 255 } -- #767676
 local COLOR_SEPARATOR = { 78 / 255, 63 / 255, 45 / 255 }   -- #4E3F2D
+local COLOR_HOLE = { 11 / 255, 8 / 255, 6 / 255 }          -- #0B0806
+local DISABLED_ROW_ALPHA = 0.6
 
 local FilterMenu = { rows = {} }
 core.FilterMenu = FilterMenu
@@ -91,6 +94,9 @@ end
 
 local function AddInactiveLines()
     AddLine(L.FILTER_NONE, COLOR_STATE)
+    if Filters.excludeDungeons then
+        AddLine(L.FILTER_EXCLUDE_WAITING, COLOR_NOTE)
+    end
     AddLine(ModeLine(Filters:Mode()), COLOR_TITLE)
     AddLine(L.FILTER_HOVER_HINT, COLOR_ACTION)
     AddLine(L.FILTER_REPLACE_HINT, COLOR_TITLE)
@@ -99,7 +105,11 @@ end
 
 local function AddActiveLines()
     local mode = Filters:Mode()
+    local excluding = Filters:IsExcluding()
     AddLine(L.FILTER_ACTIVE:format(Filters:ActiveNames()), COLOR_STATE)
+    if excluding then
+        AddLine(L.FILTER_EXCLUDING, COLOR_STATE)
+    end
     AddLine(ModeLine(mode), COLOR_TITLE)
     AddLine(L.FILTER_FOLLOW, COLOR_TITLE)
     if mode == "and" and FM.ColorCount(Filters.active) >= 2 then
@@ -108,8 +118,8 @@ local function AddActiveLines()
     if Filters:HasWaiting() then
         AddLine(L.FILTER_ICON_WAITING:format(Model:Cap()), COLOR_NOTE)
     end
-    AddLine(L.FILTER_HINT_UNCHECK, COLOR_ACTION)
-    AddLine(L.FILTER_HINT_MANUAL, COLOR_ACTION)
+    AddLine(excluding and L.FILTER_HINT_UNCHECK_EXCL or L.FILTER_HINT_UNCHECK, COLOR_ACTION)
+    AddLine(excluding and L.FILTER_HINT_MANUAL_EXCL or L.FILTER_HINT_MANUAL, COLOR_ACTION)
     AddLine(L.FILTER_OPTIONS_HINT_ACTIVE, COLOR_DISABLED)
 end
 
@@ -131,8 +141,8 @@ local function ShowIconTooltip()
     GameTooltip:Show()
 end
 
--- The action line for a click on the row, then its explanation (AD-03 section
--- 11.3). info comes from Filters:Describe.
+-- The action line for a click on a positive filter, then its explanation (AD-03
+-- section 11.3). info comes from Filters:Describe.
 local function ActionKeys(info)
     local isAnd = info.mode == "and"
     if not info.checked then
@@ -147,25 +157,52 @@ local function ActionKeys(info)
     return "FILTER_TIP_OR_UNCHECK", "FILTER_TIP_OR_REMAIN"
 end
 
+-- While Exclude Dungeons is checked, says so; unchecking the last filter has its
+-- own note for it instead (AD-04 section 8.2).
 local function AddActionLines(info)
     local action, first, second = ActionKeys(info)
+    local last = info.checked and not info.others
+    if info.excluding and last then first = "FILTER_TIP_LAST_NOTE_EXCL" end
     AddLine(L[action], COLOR_ACTION)
     AddLine(L[first], COLOR_TITLE)
     if second then AddLine(L[second], COLOR_TITLE) end
+    if info.excluding and not last then
+        AddLine(L.FILTER_TIP_EXCLUDING, COLOR_STATE)
+    end
 end
 
 local function NoMatchKey(info)
     if info.scopeMatches == 0 then
+        if info.excluding and info.rawScopeMatches > 0 then return "FILTER_TIP_ONLY_EXCLUDED" end
         if info.searchActive then return "FILTER_TIP_NO_MATCH_SEARCH" end
         return info.checked and "FILTER_TIP_NO_MATCH_CHECKED" or "FILTER_TIP_NO_MATCH_UNCHECKED"
     end
     -- With another filter active, the resulting or current set has two or more.
     if info.mode == "and" and info.others and not info.colorClash and info.combinedMatches == 0 then
+        if info.excluding and info.rawCombinedMatches > 0 then return "FILTER_TIP_ONLY_EXCLUDED" end
         return "FILTER_TIP_AND_NO_MATCH"
     end
 end
 
--- The conditional notes, in their fixed order, then the mode footer.
+-- The search, tracked quest limit and untracking notes, then the mode footer.
+-- willLimit: this click would leave matches over the limit.
+local function AddClosingNotes(info, willLimit)
+    if info.searchActive then
+        AddLine(L.FILTER_TIP_SEARCH_1, COLOR_NOTE)
+        AddLine(L.FILTER_TIP_SEARCH_2, COLOR_NOTE)
+    end
+    if info.waiting then
+        AddLine(L.FILTER_TIP_CAP_WAITING:format(Model:Cap()), COLOR_NOTE)
+    elseif willLimit then
+        AddLine(L.FILTER_TIP_CAP_WILL_LIMIT:format(Model:Cap()), COLOR_NOTE)
+    end
+    if info.noUntrack then
+        AddLine(L.NO_UNTRACK, COLOR_REASON)
+    end
+    AddLine(ModeLine(info.mode), COLOR_DISABLED)
+end
+
+-- The conditional notes of a positive filter, in their fixed order.
 local function AddNotes(info)
     if info.colorClash then
         AddLine(L.FILTER_AND_COLORS, COLOR_NOTE)
@@ -174,20 +211,38 @@ local function AddNotes(info)
     if noMatch then
         AddLine(L[noMatch], COLOR_NOTE)
     end
-    if info.searchActive then
-        AddLine(L.FILTER_TIP_SEARCH_1, COLOR_NOTE)
-        AddLine(L.FILTER_TIP_SEARCH_2, COLOR_NOTE)
+    -- only a check, or an uncheck that widens AND, tracks more quests
+    AddClosingNotes(info, info.capLimited
+        and (not info.checked or (info.mode == "and" and info.others)))
+end
+
+-- Exclude Dungeons (AD-04 section 8.3): state, action and explanation, then the
+-- notes. Without a positive filter the click changes nothing, so there are none.
+local function AddExcludeLines(info)
+    local action, following
+    if not info.positive then
+        if info.checked then AddLine(L.EXCLUDE_TIP_WAITING, COLOR_NOTE) end
+        action = info.checked and "EXCLUDE_TIP_UNCHECK_IDLE" or "EXCLUDE_TIP_CHECK_IDLE"
+        following = "EXCLUDE_TIP_ALONE"
+    elseif info.checked then
+        AddLine(L.EXCLUDE_TIP_IN_EFFECT, COLOR_STATE)
+        action, following = "EXCLUDE_TIP_UNCHECK", "EXCLUDE_TIP_UNCHECK_RESULT"
+    else
+        action, following = "EXCLUDE_TIP_CHECK", "EXCLUDE_TIP_CHECK_RESULT"
     end
-    if info.waiting then
-        AddLine(L.FILTER_TIP_CAP_WAITING:format(Model:Cap()), COLOR_NOTE)
-    elseif info.capLimited and (not info.checked or (info.mode == "and" and info.others)) then
-        -- only a check, or an uncheck that widens AND, tracks more quests
-        AddLine(L.FILTER_TIP_CAP_WILL_LIMIT:format(Model:Cap()), COLOR_NOTE)
+    AddLine(L[action], COLOR_ACTION)
+    AddLine(L[following], COLOR_TITLE)
+
+    if not info.positive then
+        AddLine(ModeLine(info.mode), COLOR_DISABLED)
+        return
     end
-    if info.noUntrack then
-        AddLine(L.NO_UNTRACK, COLOR_REASON)
+    if info.excludedMatches == 0 then
+        AddLine(info.searchActive and L.EXCLUDE_TIP_NO_MATCH_SEARCH or L.EXCLUDE_TIP_NO_MATCH,
+            COLOR_NOTE)
     end
-    AddLine(ModeLine(info.mode), COLOR_DISABLED)
+    -- only an uncheck tracks more quests
+    AddClosingNotes(info, info.checked and info.capLimited)
 end
 
 local function ShowRowTooltip(row)
@@ -209,11 +264,13 @@ local function ShowRowTooltip(row)
         definition = definition:format(info and info.playerLevel or UnitLevel("player"))
     end
     AddLine(definition, COLOR_TITLE)
-    if info then
+    if not info then
+        AddCombatLines()
+    elseif row.key == FM.EXCLUDE then
+        AddExcludeLines(info)
+    else
         AddActionLines(info)
         AddNotes(info)
-    else
-        AddCombatLines()
     end
     GameTooltip:Show()
 end
@@ -246,8 +303,10 @@ local function RefreshIcon(blocked)
     button.Glow:SetAlpha(blocked and 0 or 1)
 end
 
--- Two states only: the box, plus the check mark while the filter is on.
--- Difficulty colours are read from the client's table every time.
+-- Two states only: the box, plus the check mark while the box is checked.
+-- Difficulty colours are read from the client's table every time. A disabled
+-- row also fades and hollows its swatch, since grey alone is too close to the
+-- Grey filter's colour (AD-04 section 7.6).
 local function RefreshRow(row, blocked)
     local difficulty = FM.COLORS[row.key]
     local r, g, b = 1, 1, 1
@@ -259,11 +318,13 @@ local function RefreshRow(row, blocked)
         r, g, b = unpack(COLOR_ROW_DISABLED)
     end
 
-    row.Check:SetShown(Filters:IsActive(row.key))
+    row:SetAlpha(blocked and DISABLED_ROW_ALPHA or 1)
+    row.Check:SetShown(Filters:IsChecked(row.key))
     row.Box:SetDesaturated(blocked)
     row.Label:SetTextColor(r, g, b)
     if row.Swatch then
         row.Swatch:SetColorTexture(r, g, b)
+        row.SwatchHole:SetShown(blocked)
     end
     if row.Cue then
         local shade = blocked and COLOR_ROW_DISABLED[1] or 1
@@ -316,19 +377,20 @@ function FilterMenu:Close()
     HideOwnTooltips()
 end
 
--- Width follows the longest label; beyond the maximum, labels are truncated.
+-- Width follows the widest row, reserving cue space only on rows with a cue;
+-- beyond the maximum, labels are truncated.
 local function LayoutWidth()
-    local longest = 0
+    local needed = 0
     for _, row in ipairs(FilterMenu.rows) do
-        longest = math.max(longest, row.Label:GetUnboundedStringWidth())
+        local reserve = row.hasCue and (LABEL_GAP + CUE_SPACE) or TEXT_SPACE
+        needed = math.max(needed, LABEL_X + row.Label:GetUnboundedStringWidth() + reserve)
     end
-    local width = math.ceil(LABEL_X + longest + LABEL_GAP + CUE_SPACE)
-    width = math.min(math.max(width, MIN_WIDTH), MAX_WIDTH)
+    local width = math.min(math.max(math.ceil(needed), MIN_WIDTH), MAX_WIDTH)
 
     FilterMenu.menu:SetSize(width, MENU_HEIGHT)
     for _, row in ipairs(FilterMenu.rows) do
         row:SetWidth(width - 2 * ROW_INSET)
-        row.Label:SetWidth(width - LABEL_X - CUE_SPACE)
+        row.Label:SetWidth(width - LABEL_X - (row.hasCue and CUE_SPACE or TEXT_SPACE))
     end
     return width
 end
@@ -501,6 +563,7 @@ end
 local function CreateRow(menu, key)
     local row = CreateFrame("Button", nil, menu)
     row.key = key
+    row.hasCue = key == "completed" or FM.COLORS[key] ~= nil
     row:SetSize(MIN_WIDTH - 2 * ROW_INSET, ROW_HEIGHT)
     row:SetPoint("TOPLEFT", menu, "TOPLEFT", ROW_INSET, -(ROW_Y[key] - ROW_HEIGHT / 2))
     row:RegisterForClicks("AnyUp")
@@ -527,6 +590,11 @@ local function CreateRow(menu, key)
         row.Swatch = row:CreateTexture(nil, "ARTWORK")
         row.Swatch:SetSize(10, 10)
         row.Swatch:SetPoint("CENTER", row, "RIGHT", -12, 0)
+        row.SwatchHole = row:CreateTexture(nil, "ARTWORK", nil, 1)
+        row.SwatchHole:SetSize(6, 6)
+        row.SwatchHole:SetPoint("CENTER", row.Swatch, "CENTER", 0, 0)
+        row.SwatchHole:SetColorTexture(unpack(COLOR_HOLE))
+        row.SwatchHole:Hide()
     end
 
     row.Highlight = row:CreateTexture(nil, "HIGHLIGHT")
@@ -552,7 +620,7 @@ function FilterMenu:Ensure()
     self.button = CreateIcon(strip)
     self.driver = CreateFrame("Frame", nil, self.button) -- stops when it hides
     self.menu = CreateMenu(strip)
-    for i, key in ipairs(FM.KEYS) do
+    for i, key in ipairs(FM.MENU_KEYS) do
         self.rows[i] = CreateRow(self.menu, key)
     end
 
