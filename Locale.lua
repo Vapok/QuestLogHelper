@@ -116,6 +116,17 @@ L.FILTER_NAME_ORANGE = "Orange"
 L.FILTER_NAME_RED = "Red"
 L.FILTER_NAME_BELOW = "Below Level"
 
+-- Filter menu. Copy follows AD-03 sections 11.1 to 11.3.
+L.FILTER_DEF_COMPLETED = "Quests ready for turn-in (?), including delivery quests. Failed quests never match."
+L.FILTER_DEF_GREEN = "Quests with a green title in the quest log."
+L.FILTER_DEF_YELLOW = "Quests with a yellow title in the quest log."
+L.FILTER_DEF_ORANGE = "Quests with an orange title in the quest log."
+L.FILTER_DEF_RED = "Quests with a red title in the quest log."
+L.FILTER_DEF_BELOW = "Quests below your level (%d), whatever their colour."
+L.FILTER_TITLE = "Quest Filters"
+L.FILTER_COMBAT_1 = "Quest filters cannot be changed in combat."
+L.FILTER_COMBAT_2 = "Pending filter updates apply when combat ends."
+
 -- Chat window messages; core:Print adds the addon prefix.
 L.FILTERS_CLEARED_MANUAL = "Quest filters cleared by your tracking change. No other quests were changed."
 L.FILTERS_CLEARED_MODE = "Filter Mode changed. Quest filters cleared; tracked quests were not changed."

@@ -15,4 +15,5 @@ TrackingModel.lua
 BulkControls.lua
 FilterModel.lua
 Filters.lua
+FilterMenu.lua
 SelfTest.lua
