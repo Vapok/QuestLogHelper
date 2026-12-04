@@ -3,7 +3,7 @@
 ## Title: QuestLogHelper
 ## Notes: Control automatic quest tracking, track or untrack quests in bulk, and track by filter.
 ## Author: Vapok
-## Version: 1.1.0
+## Version: 1.2.0
 ## X-Curse-Project-ID: 1850638
 ## SavedVariables: QuestLogHelperDB
 
