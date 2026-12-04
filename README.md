@@ -4,9 +4,9 @@
 
 You decide which quests are tracked. QuestLogHelper stops the game from tracking new quests on its own, and lets you track or untrack quests in bulk or by filter from the Quest Log.
 
-![Quest Tracking Filters bar with the filter menu open](https://raw.githubusercontent.com/Vapok/QuestLogHelper/main/Media/QuestLogHelper-FilterMenu.png)
+![Quest Log with the filter menu open, Exclude Dungeons and Below Level checked, and the funnel icon lit gold](https://raw.githubusercontent.com/Vapok/QuestLogHelper/main/Media/QuestLogHelper-FilterMenu.png)
 
-*The **Quest Tracking Filters** bar with its `5 / 14 tracked` counter, a checkbox on each zone line, and the filter menu that opens when you hover the funnel icon. This screenshot is from v1.1.0, so the menu doesn't show **Exclude Dungeons** or **Grey** yet.*
+*The filter menu with **Exclude Dungeons** and **Below Level** checked, and **Grey** listed above **Green**. The funnel icon is lit gold, the dungeon quests are left untracked, and below-level quests out in the world, such as those shown in Thousand Needles, are tracked. The menu has even padding at the top and bottom.*
 
 ## What it does
 
