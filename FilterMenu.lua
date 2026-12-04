@@ -94,6 +94,9 @@ end
 
 local function AddInactiveLines()
     AddLine(L.FILTER_NONE, COLOR_STATE)
+    if Filters.excludeDungeons then
+        AddLine(L.FILTER_EXCLUDE_WAITING, COLOR_NOTE)
+    end
     AddLine(ModeLine(Filters:Mode()), COLOR_TITLE)
     AddLine(L.FILTER_HOVER_HINT, COLOR_ACTION)
     AddLine(L.FILTER_REPLACE_HINT, COLOR_TITLE)
@@ -102,7 +105,11 @@ end
 
 local function AddActiveLines()
     local mode = Filters:Mode()
+    local excluding = Filters:IsExcluding()
     AddLine(L.FILTER_ACTIVE:format(Filters:ActiveNames()), COLOR_STATE)
+    if excluding then
+        AddLine(L.FILTER_EXCLUDING, COLOR_STATE)
+    end
     AddLine(ModeLine(mode), COLOR_TITLE)
     AddLine(L.FILTER_FOLLOW, COLOR_TITLE)
     if mode == "and" and FM.ColorCount(Filters.active) >= 2 then
@@ -111,8 +118,8 @@ local function AddActiveLines()
     if Filters:HasWaiting() then
         AddLine(L.FILTER_ICON_WAITING:format(Model:Cap()), COLOR_NOTE)
     end
-    AddLine(L.FILTER_HINT_UNCHECK, COLOR_ACTION)
-    AddLine(L.FILTER_HINT_MANUAL, COLOR_ACTION)
+    AddLine(excluding and L.FILTER_HINT_UNCHECK_EXCL or L.FILTER_HINT_UNCHECK, COLOR_ACTION)
+    AddLine(excluding and L.FILTER_HINT_MANUAL_EXCL or L.FILTER_HINT_MANUAL, COLOR_ACTION)
     AddLine(L.FILTER_OPTIONS_HINT_ACTIVE, COLOR_DISABLED)
 end
 
@@ -134,8 +141,8 @@ local function ShowIconTooltip()
     GameTooltip:Show()
 end
 
--- The action line for a click on the row, then its explanation (AD-03 section
--- 11.3). info comes from Filters:Describe.
+-- The action line for a click on a positive filter, then its explanation (AD-03
+-- section 11.3). info comes from Filters:Describe.
 local function ActionKeys(info)
     local isAnd = info.mode == "and"
     if not info.checked then
@@ -150,25 +157,52 @@ local function ActionKeys(info)
     return "FILTER_TIP_OR_UNCHECK", "FILTER_TIP_OR_REMAIN"
 end
 
+-- While Exclude Dungeons is checked, says so; unchecking the last filter has its
+-- own note for it instead (AD-04 section 8.2).
 local function AddActionLines(info)
     local action, first, second = ActionKeys(info)
+    local last = info.checked and not info.others
+    if info.excluding and last then first = "FILTER_TIP_LAST_NOTE_EXCL" end
     AddLine(L[action], COLOR_ACTION)
     AddLine(L[first], COLOR_TITLE)
     if second then AddLine(L[second], COLOR_TITLE) end
+    if info.excluding and not last then
+        AddLine(L.FILTER_TIP_EXCLUDING, COLOR_STATE)
+    end
 end
 
 local function NoMatchKey(info)
     if info.scopeMatches == 0 then
+        if info.excluding and info.rawScopeMatches > 0 then return "FILTER_TIP_ONLY_EXCLUDED" end
         if info.searchActive then return "FILTER_TIP_NO_MATCH_SEARCH" end
         return info.checked and "FILTER_TIP_NO_MATCH_CHECKED" or "FILTER_TIP_NO_MATCH_UNCHECKED"
     end
     -- With another filter active, the resulting or current set has two or more.
     if info.mode == "and" and info.others and not info.colorClash and info.combinedMatches == 0 then
+        if info.excluding and info.rawCombinedMatches > 0 then return "FILTER_TIP_ONLY_EXCLUDED" end
         return "FILTER_TIP_AND_NO_MATCH"
     end
 end
 
--- The conditional notes, in their fixed order, then the mode footer.
+-- The search, tracked quest limit and untracking notes, then the mode footer.
+-- willLimit: this click would leave matches over the limit.
+local function AddClosingNotes(info, willLimit)
+    if info.searchActive then
+        AddLine(L.FILTER_TIP_SEARCH_1, COLOR_NOTE)
+        AddLine(L.FILTER_TIP_SEARCH_2, COLOR_NOTE)
+    end
+    if info.waiting then
+        AddLine(L.FILTER_TIP_CAP_WAITING:format(Model:Cap()), COLOR_NOTE)
+    elseif willLimit then
+        AddLine(L.FILTER_TIP_CAP_WILL_LIMIT:format(Model:Cap()), COLOR_NOTE)
+    end
+    if info.noUntrack then
+        AddLine(L.NO_UNTRACK, COLOR_REASON)
+    end
+    AddLine(ModeLine(info.mode), COLOR_DISABLED)
+end
+
+-- The conditional notes of a positive filter, in their fixed order.
 local function AddNotes(info)
     if info.colorClash then
         AddLine(L.FILTER_AND_COLORS, COLOR_NOTE)
@@ -177,20 +211,38 @@ local function AddNotes(info)
     if noMatch then
         AddLine(L[noMatch], COLOR_NOTE)
     end
-    if info.searchActive then
-        AddLine(L.FILTER_TIP_SEARCH_1, COLOR_NOTE)
-        AddLine(L.FILTER_TIP_SEARCH_2, COLOR_NOTE)
+    -- only a check, or an uncheck that widens AND, tracks more quests
+    AddClosingNotes(info, info.capLimited
+        and (not info.checked or (info.mode == "and" and info.others)))
+end
+
+-- Exclude Dungeons (AD-04 section 8.3): state, action and explanation, then the
+-- notes. Without a positive filter the click changes nothing, so there are none.
+local function AddExcludeLines(info)
+    local action, following
+    if not info.positive then
+        if info.checked then AddLine(L.EXCLUDE_TIP_WAITING, COLOR_NOTE) end
+        action = info.checked and "EXCLUDE_TIP_UNCHECK_IDLE" or "EXCLUDE_TIP_CHECK_IDLE"
+        following = "EXCLUDE_TIP_ALONE"
+    elseif info.checked then
+        AddLine(L.EXCLUDE_TIP_IN_EFFECT, COLOR_STATE)
+        action, following = "EXCLUDE_TIP_UNCHECK", "EXCLUDE_TIP_UNCHECK_RESULT"
+    else
+        action, following = "EXCLUDE_TIP_CHECK", "EXCLUDE_TIP_CHECK_RESULT"
     end
-    if info.waiting then
-        AddLine(L.FILTER_TIP_CAP_WAITING:format(Model:Cap()), COLOR_NOTE)
-    elseif info.capLimited and (not info.checked or (info.mode == "and" and info.others)) then
-        -- only a check, or an uncheck that widens AND, tracks more quests
-        AddLine(L.FILTER_TIP_CAP_WILL_LIMIT:format(Model:Cap()), COLOR_NOTE)
+    AddLine(L[action], COLOR_ACTION)
+    AddLine(L[following], COLOR_TITLE)
+
+    if not info.positive then
+        AddLine(ModeLine(info.mode), COLOR_DISABLED)
+        return
     end
-    if info.noUntrack then
-        AddLine(L.NO_UNTRACK, COLOR_REASON)
+    if info.excludedMatches == 0 then
+        AddLine(info.searchActive and L.EXCLUDE_TIP_NO_MATCH_SEARCH or L.EXCLUDE_TIP_NO_MATCH,
+            COLOR_NOTE)
     end
-    AddLine(ModeLine(info.mode), COLOR_DISABLED)
+    -- only an uncheck tracks more quests
+    AddClosingNotes(info, info.checked and info.capLimited)
 end
 
 local function ShowRowTooltip(row)
@@ -212,11 +264,13 @@ local function ShowRowTooltip(row)
         definition = definition:format(info and info.playerLevel or UnitLevel("player"))
     end
     AddLine(definition, COLOR_TITLE)
-    if info then
+    if not info then
+        AddCombatLines()
+    elseif row.key == FM.EXCLUDE then
+        AddExcludeLines(info)
+    else
         AddActionLines(info)
         AddNotes(info)
-    else
-        AddCombatLines()
     end
     GameTooltip:Show()
 end
