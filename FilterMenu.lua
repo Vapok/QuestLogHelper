@@ -88,8 +88,7 @@ local function ModeLine(mode)
 end
 
 local function AddCombatLines()
-    AddLine(L.FILTER_COMBAT_1, COLOR_REASON)
-    AddLine(L.FILTER_COMBAT_2, COLOR_TITLE)
+    AddLine(L.TIP_COMBAT, COLOR_REASON)
 end
 
 local function AddInactiveLines()
@@ -98,9 +97,7 @@ local function AddInactiveLines()
         AddLine(L.FILTER_EXCLUDE_WAITING, COLOR_NOTE)
     end
     AddLine(ModeLine(Filters:Mode()), COLOR_TITLE)
-    AddLine(L.FILTER_HOVER_HINT, COLOR_ACTION)
     AddLine(L.FILTER_REPLACE_HINT, COLOR_TITLE)
-    AddLine(L.FILTER_OPTIONS_HINT, COLOR_DISABLED)
 end
 
 local function AddActiveLines()
@@ -116,11 +113,8 @@ local function AddActiveLines()
         AddLine(L.FILTER_AND_COLORS, COLOR_NOTE)
     end
     if Filters:HasWaiting() then
-        AddLine(L.FILTER_ICON_WAITING:format(Model:Cap()), COLOR_NOTE)
+        AddLine(L.FILTER_TIP_CAP_WAITING:format(Model:Cap()), COLOR_NOTE)
     end
-    AddLine(excluding and L.FILTER_HINT_UNCHECK_EXCL or L.FILTER_HINT_UNCHECK, COLOR_ACTION)
-    AddLine(excluding and L.FILTER_HINT_MANUAL_EXCL or L.FILTER_HINT_MANUAL, COLOR_ACTION)
-    AddLine(L.FILTER_OPTIONS_HINT_ACTIVE, COLOR_DISABLED)
 end
 
 local function ShowIconTooltip()
@@ -141,33 +135,29 @@ local function ShowIconTooltip()
     GameTooltip:Show()
 end
 
--- The action line for a click on a positive filter, then its explanation (AD-03
--- section 11.3). info comes from Filters:Describe.
+-- The action line for a click on a positive filter, and its note if it has one
+-- (AD-06 section 3.3). info comes from Filters:Describe.
 local function ActionKeys(info)
     local isAnd = info.mode == "and"
     if not info.checked then
-        if not info.others then return "FILTER_TIP_CHECK_FIRST", "FILTER_TIP_WHILE" end
-        if isAnd then return "FILTER_TIP_AND_CHECK", "FILTER_TIP_AND_RESULT" end
-        return "FILTER_TIP_OR_CHECK", "FILTER_TIP_OR_RESULT"
+        if not info.others then return "FILTER_TIP_CHECK_FIRST" end
+        return isAnd and "FILTER_TIP_AND_CHECK" or "FILTER_TIP_OR_CHECK"
     end
-    if not info.others then
-        return "FILTER_TIP_UNCHECK_LAST", "FILTER_TIP_LAST_NOTE", "FILTER_TIP_INCLUDES_PRIOR"
-    end
+    if not info.others then return "FILTER_TIP_UNCHECK_LAST", "FILTER_TIP_LAST_NOTE" end
     if isAnd then return "FILTER_TIP_AND_UNCHECK", "FILTER_TIP_AND_REMAIN" end
-    return "FILTER_TIP_OR_UNCHECK", "FILTER_TIP_OR_REMAIN"
+    return "FILTER_TIP_OR_UNCHECK"
 end
 
 -- While Exclude Dungeons is checked, says so; unchecking the last filter has its
 -- own note for it instead (AD-04 section 8.2).
 local function AddActionLines(info)
-    local action, first, second = ActionKeys(info)
+    local action, note = ActionKeys(info)
     local last = info.checked and not info.others
-    if info.excluding and last then first = "FILTER_TIP_LAST_NOTE_EXCL" end
+    if info.excluding and last then note = "FILTER_TIP_LAST_NOTE_EXCL" end
     AddLine(L[action], COLOR_ACTION)
-    AddLine(L[first], COLOR_TITLE)
-    if second then AddLine(L[second], COLOR_TITLE) end
+    if note then AddLine(L[note], COLOR_TITLE) end
     if info.excluding and not last then
-        AddLine(L.FILTER_TIP_EXCLUDING, COLOR_STATE)
+        AddLine(L.FILTER_EXCLUDING, COLOR_STATE)
     end
 end
 
@@ -188,8 +178,7 @@ end
 -- willLimit: this click would leave matches over the limit.
 local function AddClosingNotes(info, willLimit)
     if info.searchActive then
-        AddLine(L.FILTER_TIP_SEARCH_1, COLOR_NOTE)
-        AddLine(L.FILTER_TIP_SEARCH_2, COLOR_NOTE)
+        AddLine(L.SEARCH_NOTE, COLOR_NOTE)
     end
     if info.waiting then
         AddLine(L.FILTER_TIP_CAP_WAITING:format(Model:Cap()), COLOR_NOTE)
@@ -216,26 +205,21 @@ local function AddNotes(info)
         and (not info.checked or (info.mode == "and" and info.others)))
 end
 
--- Exclude Dungeons (AD-04 section 8.3): state, action and explanation, then the
--- notes. Without a positive filter the click changes nothing, so there are none.
+-- Exclude Dungeons (AD-06 section 3.3): state and action, then the notes.
+-- Without a positive filter the click changes nothing, so there are none.
 local function AddExcludeLines(info)
-    local action, following
     if not info.positive then
         if info.checked then AddLine(L.EXCLUDE_TIP_WAITING, COLOR_NOTE) end
-        action = info.checked and "EXCLUDE_TIP_UNCHECK_IDLE" or "EXCLUDE_TIP_CHECK_IDLE"
-        following = "EXCLUDE_TIP_ALONE"
-    elseif info.checked then
-        AddLine(L.EXCLUDE_TIP_IN_EFFECT, COLOR_STATE)
-        action, following = "EXCLUDE_TIP_UNCHECK", "EXCLUDE_TIP_UNCHECK_RESULT"
-    else
-        action, following = "EXCLUDE_TIP_CHECK", "EXCLUDE_TIP_CHECK_RESULT"
-    end
-    AddLine(L[action], COLOR_ACTION)
-    AddLine(L[following], COLOR_TITLE)
-
-    if not info.positive then
+        AddLine(info.checked and L.EXCLUDE_TIP_UNCHECK_IDLE or L.EXCLUDE_TIP_CHECK_IDLE,
+            COLOR_ACTION)
         AddLine(ModeLine(info.mode), COLOR_DISABLED)
         return
+    end
+    if info.checked then
+        AddLine(L.EXCLUDE_TIP_IN_EFFECT, COLOR_STATE)
+        AddLine(L.EXCLUDE_TIP_UNCHECK, COLOR_ACTION)
+    else
+        AddLine(L.EXCLUDE_TIP_CHECK, COLOR_ACTION)
     end
     if info.excludedMatches == 0 then
         AddLine(info.searchActive and L.EXCLUDE_TIP_NO_MATCH_SEARCH or L.EXCLUDE_TIP_NO_MATCH,
@@ -259,11 +243,14 @@ local function ShowRowTooltip(row)
     end
     GameTooltip:SetText(Name(row.key), COLOR_TITLE[1], COLOR_TITLE[2], COLOR_TITLE[3])
 
+    -- The colour rows have no definition: their tooltips start at the action.
     local definition = L["FILTER_DEF_" .. row.key:upper()]
-    if row.key == "below" then
-        definition = definition:format(info and info.playerLevel or UnitLevel("player"))
+    if definition then
+        if row.key == "below" then
+            definition = definition:format(info and info.playerLevel or UnitLevel("player"))
+        end
+        AddLine(definition, COLOR_TITLE)
     end
-    AddLine(definition, COLOR_TITLE)
     if not info then
         AddCombatLines()
     elseif row.key == FM.EXCLUDE then
