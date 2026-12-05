@@ -1,7 +1,7 @@
 local _, core = ...
 
 -- /qlh test (AD-01 section 8). Strictly read-only: no CVar writes, no tracking
--- or quest log setters.
+-- or quest log setters, and nothing is selected, requested or abandoned.
 
 local L = core.L
 
@@ -13,6 +13,9 @@ local EXPECTED_WATCH_CAP = 25
 
 -- AD-02 section 8: strip size and the vertical shift applied to the quest log.
 local STRIP_WIDTH, STRIP_HEIGHT, SHIFT = 303, 24, 28
+
+-- AD-05 section 8: the Abandon All button's gap under the strip.
+local BUTTON_GAP = 2
 
 -- AD-03 section 10: filter icon centre from the strip's left edge, and the
 -- least room between it and the global control's hit rect.
@@ -49,6 +52,12 @@ end
 local function SnapshotFilterState()
     local filters = core.Filters
     return Serialize({ active = filters.active, exclude = filters.excludeDungeons, db = QuestLogHelperDB })
+end
+
+-- The selected quest and the client's pending abandon.
+local function SnapshotSelection()
+    return Serialize({ selected = C_QuestLog.GetSelectedQuest(),
+        pending = C_QuestLog.GetAbandonQuest() })
 end
 
 -- Checks -----------------------------------------------------------------
@@ -485,6 +494,189 @@ local function CheckOptions()
     return (options and options.unavailable) and WARN or FAIL
 end
 
+-- Abandon All (QLH-007, AD-05 section 11) ---------------------------------
+-- Looks functions up and reads state only: no quest is selected or abandoned,
+-- no data is requested and the list is neither moved nor redrawn.
+
+local function CheckAbandonAPI()
+    local questLog, item = C_QuestLog or {}, C_Item or {}
+    local functions = {
+        questLog.AbandonQuest or false,
+        questLog.SetAbandonQuest or false,
+        questLog.GetAbandonQuest or false,
+        questLog.GetAbandonQuestItems or false,
+        questLog.CanAbandonQuest or false,
+        questLog.GetSelectedQuest or false,
+        questLog.SetSelectedQuest or false,
+        questLog.IsOnQuest or false,
+        questLog.RequestLoadQuestByID or false,
+        item.GetItemNameByID or false,
+        item.GetItemIconByID or false,
+        item.GetItemQualityByID or false,
+        item.RequestLoadItemDataByID or false,
+        StaticPopup_Visible or false,
+    }
+    for _, fn in ipairs(functions) do
+        if type(fn) ~= "function" then return FAIL end
+    end
+    -- Without it Exclude Dungeons cannot wait for late quest data.
+    return type(HaveQuestData) == "function" and PASS or WARN
+end
+
+-- Stand-ins for every client read that AM.Evaluate and FM.Classify make,
+-- answering from synthetic facts. Returns the AM.api and FM.api stubs.
+local function AbandonStubs(facts)
+    local colors = { trivial = {}, standard = {}, difficult = {},
+        verydifficult = {}, impossible = {} }
+    local questLog = {
+        IsQuestDisabledForSession = function(id) return facts[id].disabled == true end,
+        CanAbandonQuest = function(id) return not facts[id].cannot end,
+        IsFailed = function() return false end,
+        IsComplete = function(id) return facts[id].completed == true end,
+        ReadyForTurnIn = function() return false end,
+        GetQuestTagInfo = function(id)
+            if facts[id].tag then return { tagID = facts[id].tag } end
+        end,
+    }
+    local abandon = {
+        C_QuestLog = questLog,
+        HaveQuestData = function(id) return not facts[id].unloaded end,
+    }
+    local filter = {
+        C_QuestLog = questLog,
+        C_PlayerInfo = { GetContentDifficultyQuestForPlayer = function(id) return id end },
+        GetDifficultyColor = function(id) return colors[facts[id].color] end,
+        QuestDifficultyColors = colors,
+    }
+    return abandon, filter
+end
+
+local function EvaluateSynthetic()
+    local AM = core.AbandonModel
+    local DUNGEON = 81
+
+    local facts = {
+        { watched = true, color = "difficult" },
+        { color = "standard" },
+        { watched = true, color = "standard", completed = true },
+        { watched = true, color = "standard", tag = DUNGEON },
+        { watched = true, color = "difficult", unloaded = true },
+        { watched = true, color = "difficult", disabled = true },
+        { watched = true, color = "difficult", cannot = true },
+        { color = "standard", tag = DUNGEON },
+    }
+    -- More unwatched matches than the tracked quest limit allows.
+    local beyond = EXPECTED_WATCH_CAP + 5
+    for _ = 1, beyond do facts[#facts + 1] = { color = "trivial" } end
+
+    AM.api, core.FilterModel.api = AbandonStubs(facts)
+
+    local function Evaluate(active, filterMode, exclude, search)
+        local snapshot = { all = {}, disabled = {} }
+        for id, fact in ipairs(facts) do
+            local list = fact.disabled and snapshot.disabled or snapshot.all
+            list[#list + 1] = { questID = id, questLogIndex = id, title = "",
+                difficultyLevel = 1, watched = fact.watched == true }
+        end
+        local ctx = AM.Context({
+            active = active,
+            excludeDungeons = exclude,
+            HasActive = function() return next(active) ~= nil end,
+            Mode = function() return filterMode end,
+        })
+        return AM.Evaluate(snapshot, search, ctx, 10)
+    end
+
+    local function Expect(what, result, targets, leftOut)
+        local ids, left = {}, {}
+        for _, quest in ipairs(result.targets) do ids[#ids + 1] = quest.questID end
+        for _, entry in ipairs(result.leftOut) do
+            left[#left + 1] = entry.quest.questID .. " " .. entry.reason
+        end
+        assert(table.concat(ids, ",") == targets, "targets " .. what)
+        assert(table.concat(left, ",") == leftOut, "left out " .. what)
+    end
+
+    -- Manual mode: the checkboxes decide; completed quests are protected.
+    Expect("manual", Evaluate({}, "or", false),
+        "1,4,5", "3 completed,6 disabled,7 cannot")
+    Expect("manual exclude", Evaluate({}, "or", true),
+        "1", "3 completed,4 dungeon,5 waiting,6 disabled,7 cannot")
+
+    -- Filter mode: the matches decide, tracked or not.
+    local either = { green = true, yellow = true }
+    Expect("or", Evaluate(either, "or", false),
+        "1,2,4,5,8", "3 completed,6 disabled,7 cannot")
+    Expect("or exclude", Evaluate(either, "or", true),
+        "1,2", "3 completed,5 waiting,6 disabled,7 cannot")
+    local done = { green = true, completed = true }
+    Expect("or completed", Evaluate(done, "or", false), "2,3,4,8", "")
+    Expect("and completed", Evaluate(done, "and", false), "3", "")
+    Expect("and completed exclude", Evaluate(done, "and", true), "3", "")
+    assert(#Evaluate({ grey = true }, "or", false).targets == beyond, "beyond the cap")
+
+    local search = { active = true, Matches = function(_, q) return q.questID == 1 end }
+    Expect("search", Evaluate({}, "or", false, search), "1", "")
+end
+
+-- Synthetic quests only. Both client tables are stubbed for the duration and
+-- restored whatever happens.
+local function CheckAbandonModel()
+    local AM, FM = core.AbandonModel, core.FilterModel
+    local abandonAPI, filterAPI = AM.api, FM.api
+    local ok, err = pcall(EvaluateSynthetic)
+    AM.api, FM.api = abandonAPI, filterAPI
+    if not ok then error(err, 0) end
+    return PASS
+end
+
+-- The live targets under the current filters and search. Reads only.
+local function EvaluateLive()
+    local AM = core.AbandonModel
+    local snapshot, search = core.Model:Build(), core.Model:Search()
+    local ctx = AM.Context(core.Filters)
+    return AM.Evaluate(snapshot, search, ctx, UnitLevel("player"))
+end
+
+-- The targets line with its three values still open, for when there are none.
+local TARGETS_UNKNOWN = (L.TEST_ABANDON_TARGETS:gsub("%%d", "%%s")):format("?", "?", "?")
+
+-- Informational.
+local function CheckAbandonTargets()
+    local result = EvaluateLive()
+    return PASS, L.TEST_ABANDON_TARGETS:format(result.mode, #result.targets, #result.leftOut)
+end
+
+local function CheckAbandonButton()
+    local bulk, abandon = core.Bulk, core.Abandon
+    -- enabled is false only with the kill switch: there is no button on purpose.
+    if not (abandon.enabled and bulk and bulk.strip and LogOpen()) then return SKIP end
+
+    local button, strip = abandon.button, bulk.strip
+    if not button then return FAIL end
+
+    local want = #EvaluateLive().targets >= 1 and bulk.extraApplied == bulk.abandonRow
+    if button:IsShown() ~= want then return FAIL end
+
+    local point, rel, relPoint, x, y = button:GetPoint(1)
+    if not (point == "TOP" and rel == strip and relPoint == "BOTTOM"
+        and Near(x, 0) and Near(y, -BUTTON_GAP)) then
+        return FAIL
+    end
+    if not want then return PASS end -- a hidden button has no row to fit in
+
+    local ornament = QuestScrollFrame.BorderFrame and QuestScrollFrame.BorderFrame.TopDetail
+    local top, bottom = button:GetTop(), button:GetBottom()
+    local stripBottom, ornamentTop = strip:GetBottom(), ornament and ornament:GetTop()
+    if not (top and bottom and stripBottom and ornamentTop) then return WARN end
+    if top > stripBottom - BUTTON_GAP + 0.5 or bottom < ornamentTop - 0.1 then return FAIL end
+    return PASS
+end
+
+local function CheckAbandonRun()
+    return core.AbandonRun:IsActive() and WARN or PASS
+end
+
 local CHECKS = {
     { L.TEST_DB_SHAPE, CheckDB },
     { L.TEST_CVAR_EXISTS, CheckCVarExists },
@@ -508,6 +700,11 @@ local CHECKS = {
     { L.TEST_FILTER_ICON, CheckFilterIcon },
     { L.TEST_FILTER_COUNTS:format("?"), CheckFilterCounts },
     { L.TEST_OPTIONS, CheckOptions },
+    { L.TEST_ABANDON_API, CheckAbandonAPI },
+    { L.TEST_ABANDON_MODEL, CheckAbandonModel },
+    { TARGETS_UNKNOWN, CheckAbandonTargets },
+    { L.TEST_ABANDON_BUTTON, CheckAbandonButton },
+    { L.TEST_ABANDON_RUN, CheckAbandonRun },
 }
 
 -- Runner -----------------------------------------------------------------
@@ -531,6 +728,7 @@ function ST:Run()
 
     local okBefore, before = pcall(SnapshotWatches)
     local okState, stateBefore = pcall(SnapshotFilterState)
+    local okSelection, selectionBefore = pcall(SnapshotSelection)
 
     for _, entry in ipairs(CHECKS) do
         RunCheck(entry[1], entry[2])
@@ -540,6 +738,11 @@ function ST:Run()
     RunCheck(L.TEST_FILTER_STATE_UNCHANGED, function()
         if not okState then error(stateBefore, 0) end
         return SnapshotFilterState() == stateBefore and PASS or FAIL
+    end)
+
+    RunCheck(L.TEST_ABANDON_SELECTION, function()
+        if not okSelection then error(selectionBefore, 0) end
+        return SnapshotSelection() == selectionBefore and PASS or FAIL
     end)
 
     -- Must stay last: proves the run left tracked quests alone.
