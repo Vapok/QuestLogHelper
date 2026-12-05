@@ -98,6 +98,8 @@ end
 
 local function NotifyChange()
     if Filters.onChange then Filters.onChange() end
+    -- QLH-007: resolved at call time, as it loads later
+    if core.Abandon then core.Abandon:OnFiltersChanged() end
 end
 
 local function ApplyAutoTrack()
@@ -451,8 +453,12 @@ Watch("QUEST_ACCEPTED", function(questID)
     Filters.newQuests[questID] = true
 end)
 
+-- Fires for abandon and turn-in, never for the momentary empty log of a zone
+-- transition, so an emptied log is not mistaken for one (AD-05 section 6.1).
 Watch("QUEST_REMOVED", function(questID)
     Filters.newQuests[questID] = nil
+    Filters.memory[questID] = nil -- QLH-007: the quest left the log
+    Filters.waiting[questID] = nil
 end)
 
 -- Remembered only to recognise the client's own watch on objective progress.
