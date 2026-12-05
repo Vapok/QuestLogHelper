@@ -144,8 +144,7 @@ function AM.DisplayTitle(quest)
     local title = (quest.title or ""):gsub("^%[%d+%]%s*", "")
     local level = quest.difficultyLevel
     if type(level) ~= "number" or level <= 0 then return title end
-    local pattern = core.L.ABANDON_LEVEL_TITLE or "[%d] %s"
-    return pattern:format(level, title)
+    return core.L.ABANDON_LEVEL_TITLE:format(level, title)
 end
 
 -- Quests in log order, gathered by zone. Quests above the first header form a
