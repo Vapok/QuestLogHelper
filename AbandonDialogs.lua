@@ -60,6 +60,7 @@ local ITEM = {
     width = 360,
     textWidth = 320,
     titleLine = 16, -- height of a one-line quest title
+    warningTop = 84, -- top of the destroy warning
     insetTop = 104,
     insetWidth = 320,
     contentWidth = 296,
@@ -608,7 +609,7 @@ local function FillItem(f, model, fresh)
     local extra = math.max(0, TextHeight(f.Title) - ITEM.titleLine)
     f.Zone:SetText(model.zoneTitle or "")
     PlaceTop(f.Zone, f, 65 + extra)
-    PlaceTop(f.Warning, f, 84 + extra)
+    PlaceTop(f.Warning, f, ITEM.warningTop + extra)
 
     local count = FillItems(f, model)
     local visible = math.min(ITEM.maxRows, math.max(1, count))
@@ -617,14 +618,16 @@ local function FillItem(f, model, fresh)
     f.Inset:SetPoint("TOP", f, "TOP", 0, -insetTop)
     f.Inset:SetHeight(insetHeight)
 
+    local none = state == "none"
+    f.Warning:SetShown(not none) -- O-1: nothing claims items will be destroyed
+    f.Inset:SetShown(not none)   -- hides the empty list and its scroll frame
     local status = STATUS[state]
     f.Status:SetText(status and L[status] or "")
     f.Status:SetShown(status ~= nil)
-    local below = insetTop + insetHeight + 8
+    local below = none and (ITEM.warningTop + extra) or (insetTop + insetHeight + 8)
     PlaceTop(f.Status, f, below)
     PlaceTop(f.Footer, f, status and below + 18 or below)
-    f:SetHeight(insetTop + insetHeight
-        + (status and ITEM.footerStatus or ITEM.footerPlain) + ITEM.bottom)
+    f:SetHeight(below - 8 + (status and ITEM.footerStatus or ITEM.footerPlain) + ITEM.bottom)
 
     f.blocked = Blocked(model, state)
     if rearm then Arm(f) end
