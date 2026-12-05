@@ -2,7 +2,7 @@
 
 # QuestLogHelper
 
-You decide which quests are tracked. QuestLogHelper stops the game from tracking new quests on its own, and lets you track or untrack quests in bulk or by filter from the Quest Log.
+You decide which quests are tracked. QuestLogHelper stops the game from tracking new quests on its own, and lets you track or untrack quests in bulk or by filter from the Quest Log. You can also abandon the quests you've checked or filtered, after confirming the list.
 
 ![Quest Log with the filter menu open, Exclude Dungeons and Below Level checked, and the funnel icon lit gold](https://raw.githubusercontent.com/Vapok/QuestLogHelper/main/Media/QuestLogHelper-FilterMenu-v1.2.png)
 
@@ -53,7 +53,7 @@ Hover over the funnel icon next to the **All Quests** checkbox to open the filte
 
 | Menu row | What it does |
 |---|---|
-| **Exclude Dungeons** | Not a filter on its own. Leaves dungeon and raid quests out of what your checked filters match |
+| **Exclude Dungeons** | Not a filter on its own. Leaves dungeon and raid quests out of what your checked filters match, and out of **Abandon All** |
 | **Completed** | Matches quests ready for turn-in (`?`), including delivery quests with no objectives. Failed quests never match |
 | **Grey** | Matches quests with a grey (trivial) title in the Quest Log |
 | **Green** | Matches quests with a green title |
@@ -68,7 +68,7 @@ Hover over the funnel icon next to the **All Quests** checkbox to open the filte
 
 - It excludes quests tagged `(Dungeon)` or `(Raid)`, including completed ones. Elite, Group and PvP quests are not excluded.
 - It applies in both `OR` and `AND` mode. While a filter is checked, checking it untracks your dungeon and raid quests, and unchecking it tracks the ones that match your filters (up to the tracked quest limit).
-- Checked on its own, it does nothing. The funnel icon stays inactive, and it stays checked if you change tracking by hand or switch Filter Mode. It takes effect as soon as you check a filter.
+- Checked on its own, it doesn't change your tracking. The funnel icon stays inactive, and it stays checked if you change tracking by hand or switch Filter Mode. It affects tracking as soon as you check a filter. **Abandon All** respects it even with no filter checked.
 - If you uncheck your last filter, it stays checked, and your dungeon and raid quests are not changed.
 - If a filter is checked when you change tracking by hand or switch Filter Mode, **Exclude Dungeons** is unchecked along with the filters.
 - It resets when you `/reload` or relog.
@@ -82,6 +82,53 @@ Hover over the funnel icon next to the **All Quests** checkbox to open the filte
 - **Collapsed zones and searching:** collapsed zones are included and stay collapsed. While searching, checking or unchecking a filter only changes quests that match the search. Automatic updates still cover the whole log.
 - **Taking over by hand:** if you change tracking yourself (a single quest, a zone checkbox or the **All Quests** checkbox) while a filter is checked, all filters and **Exclude Dungeons** turn off. Your click works as usual, your other tracked quests stay as they are, and a notice appears in chat. A tracking change made by another addon also turns filters off.
 - **Not saved between sessions:** filters and **Exclude Dungeons** start unchecked after you log in, `/reload` or switch characters. Your tracked quests aren't changed when that happens.
+
+### Abandons quests in bulk
+
+An **Abandon All** button appears directly under the **Quest Tracking Filters** bar whenever at least one quest that can be abandoned is targeted. When nothing qualifies, the button is gone and takes up no space. Clicking it only opens a list to review.
+
+**Abandoning a quest can't be undone**, so read the list before you confirm.
+
+#### Which quests it targets
+
+| You have | **Abandon All** targets |
+|---|---|
+| No filter checked | The quests checked for tracking, whether you used a quest's own checkbox, a zone checkbox or **All Quests** |
+| One or more filters checked | Every quest matching your filters, tracked or not, including matches past the 25 tracked quest limit |
+
+Collapsed zones are included in both cases. While you're searching, only quests that match the search are targeted. Hover over the button to see how many quests are targeted and how many are left out.
+
+#### What it leaves alone
+
+- **Completed (`?`) quests**, unless the **Completed** filter is checked. A completed quest you've only checked for tracking is protected. With **Completed** checked, matching completed quests can be abandoned and their rewards are lost.
+- **Quests that can't be abandoned** and quests disabled for the session.
+- **Dungeon and raid quests** while **Exclude Dungeons** is checked, with or without a filter. Quests whose data hasn't loaded yet are also held back until it arrives.
+
+#### Confirming
+
+Clicking the button opens the **Abandon All Quests** window. It lists every targeted quest by zone in a scrollable list, marks the ones that destroy items as **asks separately**, and shows anything left out with the reason. **Cancel** or `Esc` closes only this window (the World Map stays open) and nothing is abandoned.
+
+Clicking **Abandon All** in the window abandons all the quests that don't destroy items in one go. If every targeted quest destroys items, the button reads **Continue** instead and abandons nothing by itself.
+
+#### Quests that destroy items
+
+These are asked about one at a time (**Quest 1 of 3**, and so on), with every item that will be destroyed listed by name. **Abandon** stays greyed out until all the item names have loaded. If the game can't say which items would be destroyed, **Abandon** stays unavailable for that quest.
+
+| Button | What it does |
+|---|---|
+| **Abandon** | Abandons this quest and destroys the listed items |
+| **Skip** | Keeps this quest and moves to the next one |
+| **Stop** (or `Esc`) | Keeps this quest and all the remaining ones |
+
+#### Safety and what happens afterwards
+
+- The button is disabled in combat.
+- It won't start while the game's own abandon quest popup is open, and it stops if that popup opens partway through.
+- Entering combat, closing the Quest Log, opening a quest's details, or changing filters or Filter Mode cancels whatever is left. Quests already abandoned stay abandoned, and it doesn't resume later.
+- Each quest is checked again just before it's abandoned. If it no longer qualifies, it's skipped.
+- Your filters and **Exclude Dungeons** stay checked.
+- Other addons that react to abandoned quests, such as **Spoken_Quests**, can still do their cleanup.
+- A summary is printed to chat: how many quests were abandoned, skipped, failed or not attempted, followed by the names of any that weren't abandoned. Cancelling the first window prints nothing.
 
 ## Options
 
@@ -108,7 +155,7 @@ Switching Filter Mode while a filter is checked turns all filters and **Exclude 
 | `/qlh` | Shows whether Auto-Track Quests is on or off, and lists the commands |
 | `/qlh autotrack on` | Lets the game auto-track quests as it normally would |
 | `/qlh autotrack off` | Stops quests from auto-tracking (the default) |
-| `/qlh test` | Runs a self-test and prints the results. It doesn't change your tracked quests, filters or settings |
+| `/qlh test` | Runs a self-test and prints the results. It doesn't abandon quests or change your tracked quests, filters or settings |
 
 ## Installation
 
@@ -142,10 +189,16 @@ That's expected while Auto-Track Quests is unchecked or a filter is checked. To 
 That's how filters work: only matching quests stay tracked while a filter is checked.
 
 **I checked Exclude Dungeons and nothing happened.**
-It only works together with a filter. Check at least one other row in the menu, such as **Completed** or a colour.
+To change your tracking, it needs a filter. Check at least one other row in the menu, such as **Completed** or a colour. On its own it only keeps dungeon and raid quests out of **Abandon All**.
 
 **My filters turned themselves off.**
 They clear when you or another addon changes tracking, when you switch Filter Mode, and when you log in, `/reload` or switch characters. Check them again when you want them back.
+
+**I checked some quests but there's no Abandon All button.**
+Nothing you've checked qualifies. A common reason is that the quests are completed, which are protected unless the **Completed** filter is checked. Quests that can't be abandoned, and dungeon or raid quests with **Exclude Dungeons** checked, don't count either.
+
+**Can I undo Abandon All?**
+No. You'd have to pick the quests up again where that's possible, and any progress is lost.
 
 **I clicked an empty checkbox and not everything got tracked.**
 You've reached the limit of 25 tracked quests. Untrack a few and try again.

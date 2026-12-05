@@ -2,6 +2,25 @@
 
 All notable changes to QuestLogHelper are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-04
+
+### Added
+
+**Abandon All (QLH-007)**
+
+- **Abandon All** button under the **Quest Tracking Filters** bar, shown while at least one quest that can be abandoned is targeted. It takes no space otherwise.
+- With a filter checked it targets every matching quest, including those in collapsed zones and past the 25 tracked quest limit. With no filter checked it targets the quests checked for tracking. A search limits both.
+- **Abandon All Quests** confirmation window with a scrollable list of targets grouped by zone, and the reasons for any quests left out. **Abandon All** abandons the quests that destroy no items in one click, and reads **Continue** when every target destroys items. `Esc` closes only the window.
+- Quests that destroy items are confirmed one at a time (**Quest X of Y**), naming every destroyed item, with **Abandon**, **Skip** and **Stop**. **Abandon** waits until the item names have loaded.
+- Completed quests are protected unless the **Completed** filter is checked. Quests that can't be abandoned or are disabled for the session are left out. With **Exclude Dungeons** checked, with or without a filter, dungeon and raid quests are left out, as are quests still waiting for quest data.
+- The button is disabled in combat and won't start while the game's own abandon popup is open. A run stops on combat, that popup, closing the Quest Log, opening quest details, or changing filters or Filter Mode.
+- Filters stay checked afterwards, other addons such as Spoken_Quests can still react to each abandon, and the results are printed to chat.
+- `/qlh test` now also checks Abandon All, without abandoning any quest.
+
+### Fixed
+
+- Abandoning every quest in the log no longer leaves old filter matches and waiting counts behind (QLH-007).
+
 ## [1.2.0] - 2026-12-04
 
 ### Added
