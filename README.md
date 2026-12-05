@@ -2,7 +2,7 @@
 
 # QuestLogHelper
 
-You decide which quests are tracked. QuestLogHelper stops the game from tracking new quests on its own, and lets you track or untrack quests in bulk or by filter from the Quest Log. You can also abandon the quests you've checked or filtered, after confirming the list.
+You decide which quests are tracked. QuestLogHelper lets you track or untrack quests in bulk or by filter from the Quest Log, and can stop the game from tracking new quests on its own if you turn **Auto-Track Quests** off. You can also abandon the quests you've checked or filtered, after confirming the list.
 
 ![Quest Log with the filter menu open, Exclude Dungeons and Below Level checked, and the funnel icon lit gold](https://raw.githubusercontent.com/Vapok/QuestLogHelper/main/Media/QuestLogHelper-FilterMenu-v1.2.png)
 
@@ -10,20 +10,27 @@ You decide which quests are tracked. QuestLogHelper stops the game from tracking
 
 ## What it does
 
-### Stops quests from tracking themselves
+### Controls auto-tracking
+
+**Auto-Track Quests** is on by default on a fresh install, the same as the game. While it's on and no filter is checked, the game auto-tracks as it normally would, and the addon leaves your game setting alone.
+
+You can turn it off at any time: uncheck **Auto-Track Quests** in the Quest Log gear menu or under **Options → AddOns → QuestLogHelper**, or type `/qlh autotrack off`. All three change the same setting, which applies to your whole account.
+
+**Upgrading from an earlier version?** Your saved setting is kept. Earlier versions started with Auto-Track Quests off, so if you want it on, check it in the gear menu or options panel, or type `/qlh autotrack on`.
+
+While it's off:
 
 - Newly accepted quests are not tracked.
 - Making progress on an objective doesn't start tracking that quest either.
 - Tracking a quest by hand always works.
-- Installing the addon, logging in or reloading doesn't change which quests you already track.
 
-This is on by default. If you want the game to auto-track again, check **Auto-Track Quests** (it starts unchecked) in the Quest Log gear menu or under **Options → AddOns → QuestLogHelper**, or type `/qlh autotrack on`. All three change the same setting, which applies to your whole account.
+Installing the addon, logging in or reloading doesn't change which quests you already track.
 
 ![Quest Log gear menu with Show Quest Objectives and Auto-Track Quests](https://raw.githubusercontent.com/Vapok/QuestLogHelper/main/Media/QuestLogHelper-GearMenu.png)
 
-*The Quest Log gear menu, with **Auto-Track Quests** below the game's own **Show Quest Objectives**.*
+*The Quest Log gear menu, with **Auto-Track Quests** (turned off here) below the game's own **Show Quest Objectives**.*
 
-Under the hood, the addon sets the hidden game setting `autoQuestWatch` to `0` only while you're playing, and only while Auto-Track Quests is unchecked or a quest filter is checked. Your own value is put back when neither applies, and also at logout, `/reload`, or when you disable the addon (which takes effect on reload). If Auto-Track Quests is still unchecked at your next login, the addon sets it to `0` again.
+Under the hood, the addon sets the hidden game setting `autoQuestWatch` to `0` only while you're playing, and only while Auto-Track Quests is off or a quest filter is checked. Your own value is put back when neither applies, and also at logout, `/reload`, or when you disable the addon (which takes effect on reload). If Auto-Track Quests is still off at your next login, the addon sets it to `0` again.
 
 ### Tracks and untracks in bulk
 
@@ -112,7 +119,7 @@ Clicking **Abandon All** in the window abandons all the quests that don't destro
 
 #### Quests that destroy items
 
-These are asked about one at a time (**Quest 1 of 3**, and so on), with every item that will be destroyed listed by name. **Abandon** stays greyed out until all the item names have loaded. If the game can't say which items would be destroyed, **Abandon** stays unavailable for that quest.
+These are asked about one at a time (**Quest 1 of 3**, and so on), with every item that will be destroyed listed by name. **Abandon** stays greyed out until all the item names have loaded. If the game can't say which items would be destroyed, **Abandon** stays unavailable for that quest. If a quest stops destroying items before you confirm it, the window says `No items will be destroyed.` and you still choose what to do.
 
 | Button | What it does |
 |---|---|
@@ -136,7 +143,7 @@ Open **Options → AddOns → QuestLogHelper**. Both settings apply to your whol
 
 | Setting | What it does |
 |---|---|
-| **Auto-Track Quests** | The same setting as the gear menu item and `/qlh autotrack`. Unchecked by default |
+| **Auto-Track Quests** | The same setting as the gear menu item and `/qlh autotrack`. Checked by default on a fresh install |
 | **Filter Mode: OR** (default) | A quest matches if it meets *any* checked filter. For example, Completed plus Green tracks everything that is completed or green |
 | **Filter Mode: AND** | A quest matches only if it meets *every* checked filter. For example, Completed plus Below Level tracks only completed quests below your level. A quest has only one colour, so two colour filters together never match anything |
 
@@ -146,15 +153,15 @@ Switching Filter Mode while a filter is checked turns all filters and **Exclude 
 
 ![QuestLogHelper options panel with the Filter Mode tooltip](https://raw.githubusercontent.com/Vapok/QuestLogHelper/main/Media/QuestLogHelper-Options.png)
 
-*The options panel, with **Auto-Track Quests**, **Filter Mode** and its tooltip.*
+*The options panel, with **Auto-Track Quests** turned off and the **Filter Mode** tooltip open. The tooltip text is shorter in the current version.*
 
 ## Slash commands
 
 | Command | What it does |
 |---|---|
 | `/qlh` | Shows whether Auto-Track Quests is on or off, and lists the commands |
-| `/qlh autotrack on` | Lets the game auto-track quests as it normally would |
-| `/qlh autotrack off` | Stops quests from auto-tracking (the default) |
+| `/qlh autotrack on` | Lets the game auto-track quests as it normally would (the default) |
+| `/qlh autotrack off` | Stops quests from auto-tracking |
 | `/qlh test` | Runs a self-test and prints the results. It doesn't abandon quests or change your tracked quests, filters or settings |
 
 ## Installation
@@ -172,8 +179,14 @@ Switching Filter Mode while a filter is checked turns all filters and **Exclude 
 
 ## FAQ and troubleshooting
 
+**How do I stop new quests from being tracked?**
+Turn **Auto-Track Quests** off in the Quest Log gear menu or under **Options → AddOns → QuestLogHelper**, or type `/qlh autotrack off`.
+
+**I updated the addon and Auto-Track Quests is still off.**
+Upgrading keeps your saved setting, and earlier versions started with it off. Turn it on in the gear menu or options panel, or type `/qlh autotrack on`.
+
 **The game crashed, I removed the addon, and now quests never auto-track. How do I fix it?**
-This can only happen if the game crashes while the addon is holding auto-tracking off (Auto-Track Quests unchecked, or a filter checked) and you then uninstall the addon without logging in again. Type this in chat once to restore the default auto-tracking:
+This can only happen if the game crashes while the addon is holding auto-tracking off (Auto-Track Quests off, or a filter checked) and you then uninstall the addon without logging in again. Type this in chat once to restore the default auto-tracking:
 
 ```
 /console autoQuestWatch 1

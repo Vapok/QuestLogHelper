@@ -2,6 +2,18 @@
 
 All notable changes to QuestLogHelper are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-05
+
+### Changed
+
+- Shorter hover tooltips on the Quest Log controls, filter menu rows, options panel and **Abandon All**, and tighter text in the **Abandon All** summary and item-destruction confirmation windows (QLH-008).
+- **Auto-Track Quests** is now **on** by default on fresh installs, matching the game default (QLH-009). **If you're upgrading, your saved setting is kept.** To turn it on, use the Quest Log gear menu or **Options → AddOns → QuestLogHelper**, or type `/qlh autotrack on`.
+
+### Fixed
+
+- The **Abandon All** summary now uses correct singular wording when 1 quest that destroys items is waiting to be asked about (QLH-008).
+- If a quest no longer destroys items before you confirm it, the empty item box and red destruction warning are hidden, and the window says `No items will be destroyed.` (QLH-008).
+
 ## [1.3.0] - 2026-12-04
 
 ### Added
