@@ -75,7 +75,7 @@ local function AddTargetLines(current)
     else
         AddLine(L.ABANDON_TIP_MANUAL, COLOR_TITLE)
     end
-    if ctx.exclude then AddLine(L.ABANDON_TIP_EXCLUDE, COLOR_TITLE) end
+    if ctx.exclude then AddLine(L.FILTER_EXCLUDING, COLOR_TITLE) end
     if current.searching then AddLine(L.ABANDON_TIP_SEARCH, COLOR_NOTE) end
 
     if #result.leftOut > 0 then
@@ -99,8 +99,7 @@ local function ShowTooltip(button)
     PlaceTooltip(button)
     GameTooltip:SetText(L.ABANDON_ALL, COLOR_TITLE[1], COLOR_TITLE[2], COLOR_TITLE[3])
     if InCombat() then
-        AddLine(L.ABANDON_TIP_COMBAT_1, COLOR_REASON)
-        AddLine(L.ABANDON_TIP_COMBAT_2, COLOR_REASON)
+        AddLine(L.TIP_COMBAT, COLOR_REASON)
     else
         AddTargetLines(Abandon.current)
     end

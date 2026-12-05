@@ -11,7 +11,7 @@ core.Options = Options
 
 local VAR_AUTO, VAR_MODE = "QLH_AUTO_TRACK_QUESTS", "QLH_FILTER_MODE"
 
-local WHITE, ORANGE, GREY, RED = "ffffffff", "ffff8c40", "ff969696", "ffff4040"
+local WHITE, ORANGE, RED = "ffffffff", "ffff8c40", "ffff4040"
 
 local function Colored(color, text)
     return "|c" .. color .. text .. "|r"
@@ -20,11 +20,8 @@ end
 -- Built each time the tooltip is shown, so it follows CVar availability.
 local function AutoTooltip()
     local lines = {
-        Colored(WHITE, L.OPT_AUTOTRACK_TIP_1),
-        Colored(WHITE, L.OPT_AUTOTRACK_TIP_2),
-        Colored(WHITE, L.OPT_AUTOTRACK_TIP_3),
-        Colored(ORANGE, L.OPT_AUTOTRACK_TIP_4),
-        Colored(GREY, L.OPT_AUTOTRACK_TIP_5),
+        Colored(WHITE, L.OPT_AUTOTRACK_TIP),
+        Colored(ORANGE, L.OPT_AUTOTRACK_TIP_FILTERS),
     }
     if core.autoTrackUnavailable then
         lines[#lines + 1] = Colored(RED, L.GEAR_TOOLTIP_UNAVAILABLE)
