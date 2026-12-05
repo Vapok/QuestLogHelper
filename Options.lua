@@ -77,7 +77,7 @@ local function Build()
     local category = Settings.RegisterVerticalLayoutCategory(L.OPTIONS_CATEGORY)
 
     local auto = Settings.RegisterProxySetting(category, VAR_AUTO, Settings.VarType.Boolean,
-        L.GEAR_LABEL, false, GetAutoTrack, SetAutoTrack)
+        L.GEAR_LABEL, true, GetAutoTrack, SetAutoTrack)
     local autoControl = Settings.CreateCheckbox(category, auto, AutoTooltip)
     autoControl:AddModifyPredicate(function() return not core.autoTrackUnavailable end)
 

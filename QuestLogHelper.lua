@@ -15,7 +15,7 @@ function core:ValidateDB()
 
     local new = {
         schemaVersion = SCHEMA_VERSION,
-        suppressAutoTrack = true,
+        suppressAutoTrack = false, -- Auto-Track ON by default (QLH-009); a saved boolean always wins
         cvar = { owned = false },
         filterMode = "or",
     }
