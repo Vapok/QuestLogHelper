@@ -166,13 +166,14 @@ local function CheckLayout()
     if not bulk.layoutApplied then return NoStripStatus(bulk) end
 
     local stock, scroll = bulk.stockOffsets, QuestScrollFrame
-    if not Near(OffsetY(scroll, "TOPLEFT"), stock.scroll - SHIFT)
-        or not Near(OffsetY(scroll.SettingsDropdown, "TOPRIGHT"), stock.gear + SHIFT) then
+    local shift = SHIFT + bulk.extraApplied -- QLH-007: the Abandon All row
+    if not Near(OffsetY(scroll, "TOPLEFT"), stock.scroll - shift)
+        or not Near(OffsetY(scroll.SettingsDropdown, "TOPRIGHT"), stock.gear + shift) then
         return FAIL
     end
 
     local search = OffsetY(scroll.SearchBox)
-    if Near(search, stock.search + SHIFT) then return PASS end
+    if Near(search, stock.search + shift) then return PASS end
     -- A gamepad reset is only re-compensated when the log is next drawn.
     return (not LogOpen() and Near(search, stock.search)) and WARN or FAIL
 end
