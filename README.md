@@ -4,9 +4,9 @@
 
 You decide which quests are tracked. QuestLogHelper lets you track or untrack quests in bulk or by filter from the Quest Log, and can stop the game from tracking new quests on its own if you turn **Auto-Track Quests** off. You can also abandon the quests you've checked or filtered, after confirming the list.
 
-![Quest Log with the filter menu open, Exclude Dungeons and Below Level checked, and the funnel icon lit gold](https://raw.githubusercontent.com/Vapok/QuestLogHelper/main/Media/QuestLogHelper-FilterMenu-v1.2.png)
+![Quest Log with the Abandon All button under the Quest Tracking Filters bar, the filter menu open with Exclude Dungeons and Green checked, and the funnel icon lit gold](https://raw.githubusercontent.com/Vapok/QuestLogHelper/main/Media/QuestLogHelper-FilterMenu-v1.3.png)
 
-*The filter menu with **Exclude Dungeons** and **Below Level** checked, and **Grey** listed above **Green**. The funnel icon is lit gold, the dungeon quests are left untracked, and below-level quests out in the world, such as those shown in Thousand Needles, are tracked. The menu has even padding at the top and bottom.*
+*The filter menu with **Exclude Dungeons** and **Green** checked, and the funnel icon lit gold. The green quests in Hillsbrad Foothills are tracked, the dungeon quests in City of Dalaran are skipped, and the **Abandon All** button is showing under the **Quest Tracking Filters** bar.*
 
 ## What it does
 
