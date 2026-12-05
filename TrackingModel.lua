@@ -22,21 +22,22 @@ end
 
 -- Snapshot ----------------------------------------------------------------
 
--- Mirrors what the log can display and what a row checkbox can toggle.
-local function IsEligible(questLog, info)
+-- Mirrors what the log can display. Eligibility (what a row checkbox can toggle)
+-- additionally requires the quest not to be disabled for the session.
+local function IsListed(questLog, info)
     return not info.isHeader
         and not info.isHidden
         and not info.isTask
         and (not info.isBounty or questLog.IsComplete(info.questID))
-        and not questLog.IsQuestDisabledForSession(info.questID)
 end
 
 -- One pass over the log. Quests under collapsed headers are enumerated by the
 -- client, so no header is ever expanded. The result is also kept as
--- self.snapshot, which is the global scope for scopeQuests.
+-- self.snapshot, which is the global scope for scopeQuests. Listed quests that
+-- are disabled for the session go only into snapshot.disabled (AD-05 section 4).
 function Model:Build()
     local questLog = self.api.C_QuestLog
-    local snapshot = { zones = {}, zonesByHeaderIndex = {}, orphans = {}, all = {} }
+    local snapshot = { zones = {}, zonesByHeaderIndex = {}, orphans = {}, all = {}, disabled = {} }
     local zone
 
     for index = 1, (questLog.GetNumQuestLogEntries()) do
@@ -45,17 +46,24 @@ function Model:Build()
             zone = { headerIndex = index, title = info.title, quests = {} }
             snapshot.zones[#snapshot.zones + 1] = zone
             snapshot.zonesByHeaderIndex[index] = zone
-        elseif info and IsEligible(questLog, info) then
+        elseif info and IsListed(questLog, info) then
+            local disabled = questLog.IsQuestDisabledForSession(info.questID)
             local quest = {
                 questID = info.questID,
                 questLogIndex = index,
                 title = info.title or "",
                 difficultyLevel = info.difficultyLevel,
                 watched = questLog.GetQuestWatchType(info.questID) ~= nil,
+                zoneTitle = zone and zone.title or nil,
             }
-            local list = zone and zone.quests or snapshot.orphans
-            list[#list + 1] = quest
-            snapshot.all[#snapshot.all + 1] = quest
+            if disabled then
+                quest.disabled = true
+                snapshot.disabled[#snapshot.disabled + 1] = quest
+            else
+                local list = zone and zone.quests or snapshot.orphans
+                list[#list + 1] = quest
+                snapshot.all[#snapshot.all + 1] = quest
+            end
         end
     end
 
