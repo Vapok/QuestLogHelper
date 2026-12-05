@@ -16,7 +16,7 @@
     "/home/vapok/Games/battlenet/drive_c/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns/Spoken",
     "/home/vapok/Games/battlenet/drive_c/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns/Spoken_Quests"
   ],
-  "qa_rules_module": "",
+  "qa_rules_module": "../Harness/projects/QuestLogHelper/qa_rules.py",
   "test_suites": ["../Harness/projects/QuestLogHelper/tests/run_all.lua"],
   "run_test_suites_in_qa": true
 }

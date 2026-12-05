@@ -16,6 +16,7 @@ local TEX = "Interface\\AddOns\\QuestLogHelper\\Media\\Textures\\"
 local MARKS = { partial = TEX .. "qlh_check_partial", all = TEX .. "qlh_check_mark" }
 
 local SHIFT = 28             -- 1 gap + 24 strip + 3 down to the BorderFrame top
+local ABANDON_ROW = 24       -- 2 gap + 22 Abandon All button (AD-05 section 5)
 local STRIP_WIDTH, STRIP_HEIGHT = 303, 24
 local CONTROL_RIGHT = 263    -- strip LEFT to global control RIGHT (zone column)
 
@@ -29,6 +30,9 @@ local COLOR_DISABLED = { 150 / 255, 150 / 255, 150 / 255 } -- #969696
 local Bulk = {
     globalStripEnabled = GLOBAL_STRIP,
     bulkInCombat = BULK_IN_COMBAT,
+    abandonRow = ABANDON_ROW,
+    extraApplied = 0,   -- extra list offset in effect: 0 or abandonRow
+    extraWanted = 0,    -- the last one asked for; differs while combat defers it
     -- header -> control; weak keys, and nothing is written on native frames
     zoneControls = setmetatable({}, { __mode = "k" }),
 }
@@ -339,14 +343,34 @@ function Bulk:ApplyLayout()
     CreateStrip()
 end
 
+-- Moves the list down (or back) by the row below the strip and keeps the search
+-- box, gear and strip where they are on screen (AD-05 section 5). Only deltas
+-- are applied, so repeating a value cannot drift. Returns the offset in effect.
+function Bulk:SetExtraOffset(extra)
+    self.extraWanted = extra
+    if not self.layoutApplied or not self.strip then return self.extraApplied end
+    local d = extra - self.extraApplied
+    if d == 0 then return self.extraApplied end
+    if LayoutDeferred() then return self.extraApplied end -- retried at PLAYER_REGEN_ENABLED
+
+    local scroll = QuestScrollFrame
+    Nudge(scroll, "TOPLEFT", -d)
+    self.searchY = Nudge(scroll.SearchBox, nil, d)
+    Nudge(scroll.SettingsDropdown, "TOPRIGHT", d)
+    -- our own frame: one anchor, re-set
+    self.strip:SetPoint("BOTTOMLEFT", scroll, "TOPLEFT", 6, 10 + extra)
+    self.extraApplied = extra
+    return extra
+end
+
 -- Blizzard's gamepad setup puts the search box back at its stock offset, which
 -- would hide it behind the strip. An already shifted anchor does not match.
 function Bulk:EnsureLayout()
     if not self.layoutApplied then return end
     local _, rel, _, _, y = QuestScrollFrame.SearchBox:GetPoint(1)
-    if rel == QuestScrollFrame and math.abs(y - (self.searchY - SHIFT)) < 0.5
+    if rel == QuestScrollFrame and math.abs(y - self.stockOffsets.search) < 0.5
         and not LayoutDeferred() then
-        Nudge(QuestScrollFrame.SearchBox, nil, SHIFT)
+        self.searchY = Nudge(QuestScrollFrame.SearchBox, nil, SHIFT + self.extraApplied)
     end
 end
 
@@ -422,6 +446,8 @@ function Bulk:Refresh()
 
     RefreshStrip(search, blocked)
     BindZones(snapshot, search, blocked)
+    -- QLH-007: loads later; given this pass's snapshot so the log is read once
+    if core.Abandon then core.Abandon:Refresh(snapshot, search) end
 
     if self.globalControl then RedrawTooltip(self.globalControl) end
     for _, control in pairs(self.zoneControls) do
@@ -532,7 +558,7 @@ Chain("PLAYER_REGEN_ENABLED", function()
     if Bulk.layoutPending then
         Bulk:ApplyLayout()
         Bulk:Refresh()
-    elseif not Bulk.bulkInCombat then
+    elseif Bulk.extraWanted ~= Bulk.extraApplied or not Bulk.bulkInCombat then
         Bulk:Refresh()
     end
 end)
