@@ -17,5 +17,6 @@ FilterModel.lua
 Filters.lua
 FilterMenu.lua
 AbandonModel.lua
+AbandonDialogs.lua
 Options.lua
 SelfTest.lua
