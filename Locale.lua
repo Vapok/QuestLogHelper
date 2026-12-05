@@ -66,8 +66,7 @@ L.TEST_FILTER_EXCLUDED = "Dungeon or raid %d"
 -- Shared tooltip lines (AD-06)
 L.TIP_COMBAT = "Unavailable in combat."
 
--- Bulk tracking (QLH-002). Copy follows ux_design_spec.md section 5 and
--- AD-02 sections 8.5 and 11.
+-- Bulk tracking (QLH-002). Tooltip copy follows AD-06 (QLH-008).
 
 -- Header strip
 L.STRIP_TITLE = "Quest Tracking Filters"
@@ -170,22 +169,17 @@ L.FILTERS_CLEARED_MODE = "Filter Mode changed. Quest filters cleared; tracked qu
 L.FILTER_CAP_MSG = "Tracked quest limit (%d) reached. Added %d; %d left untracked."
 L.FILTER_REACTIVE_CAP_MSG = "Tracked quest limit (%d) reached. Filter matches are waiting for a free slot."
 
--- Options panel. Copy follows AD-03 section 11.4.
+-- Options panel. Tooltip copy follows AD-06 (QLH-008).
 L.OPTIONS_CATEGORY = "QuestLogHelper"
 L.OPT_MODE_LABEL = "Filter Mode"
 L.MODE_OR = "OR"
 L.MODE_AND = "AND"
-L.OPT_MODE_TOOLTIP = "Chooses how checked quest filters combine. The default is OR.\n"
-    .. "Tracking is always Replace: while a filter is checked, matching quests are tracked and all others are untracked.\n"
-    .. "Changing this turns all filters off. Tracked quests are not changed.\n"
-    .. "Account-wide."
-L.OPT_OR_TIP = "A quest matches if it meets any checked filter."
-L.OPT_AND_TIP = "A quest matches only if it meets every checked filter. Two colour filters never match together."
-L.OPT_AUTOTRACK_TIP_1 = "Unchecked (default): accepting a quest or progressing an objective will not track it."
-L.OPT_AUTOTRACK_TIP_2 = "Checked: the game may track quests when you accept them or progress an objective, as it would without this addon."
-L.OPT_AUTOTRACK_TIP_3 = "Manual tracking always works. Quests you already track are not changed."
-L.OPT_AUTOTRACK_TIP_4 = "While a quest filter is checked (Exclude Dungeons alone does not count), the filters decide: newly accepted matches are tracked and non-matches are not, whatever this setting says."
-L.OPT_AUTOTRACK_TIP_5 = "Same setting as the quest log gear menu and /qlh autotrack. Account-wide."
+L.OPT_MODE_TOOLTIP = "How checked quest filters combine.\n"
+    .. "Changing this clears filters; tracked quests stay."
+L.OPT_OR_TIP = "Match any checked filter."
+L.OPT_AND_TIP = "Match every checked filter. Two colors never match."
+L.OPT_AUTOTRACK_TIP = "Lets the game track quests you accept or progress."
+L.OPT_AUTOTRACK_TIP_FILTERS = "Active quest filters override this setting."
 L.OPTIONS_UNAVAILABLE = "The options panel is unavailable on this client; /qlh still works."
 
 -- Abandon All (QLH-007). Copy follows AD-05 section 12.
@@ -193,19 +187,16 @@ L.ABANDON_ALL = "Abandon All"
 L.ABANDON_MODE_AND = " (AND)"
 L.ABANDON_MODE_OR = " (OR)"
 
--- Button tooltip
+-- Button tooltip. Tooltip copy follows AD-06 (QLH-008).
 L.ABANDON_TIP_COUNT = "%d |4quest:quests; targeted"
 L.ABANDON_TIP_MANUAL = "From your tracking checkboxes."
-L.ABANDON_TIP_FILTERS = "From your checked filters: %s."
-L.ABANDON_TIP_EXCLUDE = "Dungeon and raid quests are excluded."
-L.ABANDON_TIP_SEARCH = "Search active: only matching quests are targeted."
+L.ABANDON_TIP_FILTERS = "From your filters: %s"
+L.ABANDON_TIP_SEARCH = "Searching: only matching quests are targeted."
 L.ABANDON_TIP_LEFT = "%d left out:"
 L.ABANDON_TIP_LEFT_LINE = "  %d %s"
-L.ABANDON_TIP_ITEMS = "Quests that destroy items are asked one at a time."
-L.ABANDON_TIP_ACTION = "Click to review the list. Nothing is abandoned until you confirm."
-L.ABANDON_TIP_COMBAT_1 = "Unavailable in combat."
-L.ABANDON_TIP_COMBAT_2 = "You can abandon quests after combat."
-L.ABANDON_TIP_NATIVE = "Close the open Blizzard abandon window first."
+L.ABANDON_TIP_ITEMS = "Quests that destroy items ask one by one."
+L.ABANDON_TIP_ACTION = "Click to review and confirm."
+L.ABANDON_TIP_NATIVE = "Close the open abandon window first."
 
 -- Summary dialog
 L.ABANDON_SUMMARY_TITLE = "Abandon All Quests"
