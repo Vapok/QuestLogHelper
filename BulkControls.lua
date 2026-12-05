@@ -58,42 +58,25 @@ local function AddLine(text, color)
     GameTooltip:AddLine(text, color[1], color[2], color[3], true)
 end
 
-local function AddActionLines(control, state, total)
-    local isGlobal, searching = control.isGlobal, control.searchActive
-
+local function AddActionLines(control, state)
     if state == "none" then
         local p = Model.plan(control.scope, C_QuestLog.GetNumQuestWatches(), Model:Cap())
         if p.skipped > 0 then
             if #p.ids > 0 then
                 AddLine(L.CAP_ORDER, COLOR_ACTION)
-                AddLine(L.CAP_ROOM:format(#p.ids), COLOR_NOTE)
+                AddLine(L.CAP_ROOM:format(p.cap, #p.ids), COLOR_NOTE)
             else
                 AddLine(L.CAP_FULL:format(p.cap), COLOR_NOTE)
             end
-        elseif searching then
-            AddLine(isGlobal and L.ACTION_TRACK_SEARCH or L.ACTION_TRACK_SEARCH_ZONE, COLOR_ACTION)
-        elseif not isGlobal then
-            AddLine(L.ACTION_TRACK_ZONE, COLOR_ACTION)
-        elseif total == 1 then
-            AddLine(L.ACTION_TRACK_ONE, COLOR_ACTION)
         else
-            AddLine(L.ACTION_TRACK_ALL:format(total), COLOR_ACTION)
+            AddLine(L.ACTION_TRACK_ALL, COLOR_ACTION)
         end
         return
     end
 
-    if searching then
-        AddLine(isGlobal and L.ACTION_UNTRACK_SEARCH or L.ACTION_UNTRACK_SEARCH_ZONE, COLOR_ACTION)
-        if state == "partial" then AddLine(L.ACTION_SECOND_CLICK_SEARCH, COLOR_ACTION) end
-    else
-        AddLine(isGlobal and L.ACTION_UNTRACK_ALL or L.ACTION_UNTRACK_ZONE, COLOR_ACTION)
-        if state == "partial" then
-            AddLine(isGlobal and L.ACTION_SECOND_CLICK or L.ACTION_SECOND_CLICK_ZONE, COLOR_ACTION)
-        end
-    end
-    if not CanRemoveWatch() then
-        AddLine(L.NO_UNTRACK, COLOR_REASON)
-    end
+    AddLine(L.ACTION_UNTRACK_ALL, COLOR_ACTION)
+    if state == "partial" then AddLine(L.ACTION_SECOND_CLICK, COLOR_ACTION) end
+    if not CanRemoveWatch() then AddLine(L.NO_UNTRACK, COLOR_REASON) end
 end
 
 local function ShowTooltip(control)
@@ -113,26 +96,19 @@ local function ShowTooltip(control)
     GameTooltip:SetText(title, titleColor[1], titleColor[2], titleColor[3])
 
     if blocked then
-        AddLine(L.COMBAT_1, COLOR_REASON)
-        AddLine(L.COMBAT_2, COLOR_REASON)
+        AddLine(L.TIP_COMBAT, COLOR_REASON)
     elseif state == "disabled" then
         if not isGlobal then
             AddLine(L.ZONE_NONE_TRACKABLE, COLOR_REASON)
         elseif searching then
             AddLine(L.NO_MATCH, COLOR_REASON)
-            AddLine(L.NO_MATCH_HINT, COLOR_REASON)
         else
             AddLine(L.EMPTY_LOG, COLOR_REASON)
         end
     else
-        local countLine
-        if searching then
-            countLine = isGlobal and L.COUNT_LINE_SEARCH or L.COUNT_LINE_SEARCH_ZONE
-        else
-            countLine = isGlobal and L.COUNT_LINE or L.COUNT_LINE_ZONE
-        end
+        local countLine = searching and L.COUNT_LINE_SEARCH or L.COUNT_LINE
         AddLine(countLine:format(tracked, total), COLOR_COUNT)
-        AddActionLines(control, state, total)
+        AddActionLines(control, state)
         if searching then AddLine(L.SEARCH_NOTE, COLOR_NOTE) end
     end
 

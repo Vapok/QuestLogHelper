@@ -27,15 +27,11 @@ function GM.BuildTooltip(tooltip)
         GameTooltip_AddErrorLine(tooltip, L.GEAR_TOOLTIP_UNAVAILABLE, true)
     elseif IsSelected() then
         GameTooltip_AddNormalLine(tooltip, L.GEAR_TOOLTIP_CHECKED_STATE, true)
-        GameTooltip_AddNormalLine(tooltip, L.GEAR_TOOLTIP_CHECKED_NOTE, true)
         GameTooltip_AddInstructionLine(tooltip, L.GEAR_TOOLTIP_CHECKED_ACTION, true)
     else
         GameTooltip_AddNormalLine(tooltip, L.GEAR_TOOLTIP_UNCHECKED_STATE, true)
-        GameTooltip_AddNormalLine(tooltip, L.GEAR_TOOLTIP_UNCHECKED_NOTE, true)
         GameTooltip_AddInstructionLine(tooltip, L.GEAR_TOOLTIP_UNCHECKED_ACTION, true)
     end
-
-    GameTooltip_AddDisabledLine(tooltip, L.GEAR_TOOLTIP_FOOTER, true)
 end
 
 -- Runs on every generation of the menu; Blizzard rebuilds it from scratch each time.

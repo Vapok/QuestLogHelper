@@ -9,13 +9,10 @@ L.CHAT_PREFIX = "|cffffd100QuestLogHelper:|r "
 -- Gear menu row (checked = Auto-Track ON)
 L.GEAR_LABEL = "Auto-Track Quests"
 L.GEAR_TOOLTIP_TITLE = "Auto-Track Quests"
-L.GEAR_TOOLTIP_UNCHECKED_STATE = "Unchecked: accepting a quest or progressing an objective will not track it."
-L.GEAR_TOOLTIP_UNCHECKED_NOTE = "Manual tracking always works. Quests you already track are not changed."
-L.GEAR_TOOLTIP_UNCHECKED_ACTION = "Click to allow automatic tracking."
-L.GEAR_TOOLTIP_CHECKED_STATE = "Checked: the game may track quests when you accept them or progress an objective, as it would without this addon."
-L.GEAR_TOOLTIP_CHECKED_NOTE = "Quests you already track are not changed."
-L.GEAR_TOOLTIP_CHECKED_ACTION = "Click to stop automatic tracking."
-L.GEAR_TOOLTIP_FOOTER = "QuestLogHelper \226\128\162 account-wide \226\128\162 /qlh"
+L.GEAR_TOOLTIP_UNCHECKED_STATE = "Accepting or progressing a quest won't track it."
+L.GEAR_TOOLTIP_UNCHECKED_ACTION = "Click to allow auto-tracking."
+L.GEAR_TOOLTIP_CHECKED_STATE = "The game's normal auto-tracking applies."
+L.GEAR_TOOLTIP_CHECKED_ACTION = "Click to stop auto-tracking."
 L.GEAR_TOOLTIP_UNAVAILABLE = "Unavailable on this client."
 
 -- /qlh
@@ -66,6 +63,9 @@ L.TEST_FILTER_STATE_UNCHANGED = "Filter state and settings are unchanged"
 L.TEST_FILTER_EXCLUDE = "Grey and Exclude Dungeons self-check (dungeon and raid tags)"
 L.TEST_FILTER_EXCLUDED = "Dungeon or raid %d"
 
+-- Shared tooltip lines (AD-06)
+L.TIP_COMBAT = "Unavailable in combat."
+
 -- Bulk tracking (QLH-002). Copy follows ux_design_spec.md section 5 and
 -- AD-02 sections 8.5 and 11.
 
@@ -81,38 +81,24 @@ L.GLOBAL_TITLE_SEARCH = "Matching Quests"
 
 -- Count lines: tracked, total
 L.COUNT_LINE = "%d of %d tracked"
-L.COUNT_LINE_ZONE = "%d of %d tracked in this zone"
 L.COUNT_LINE_SEARCH = "%d of %d matching |4quest:quests; tracked"
-L.COUNT_LINE_SEARCH_ZONE = "%d of %d matching |4quest:quests; tracked in this zone"
 
 -- Action lines
-L.ACTION_TRACK_ALL = "Click to track all %d quests."
-L.ACTION_TRACK_ONE = "Click to track 1 quest."
-L.ACTION_TRACK_ZONE = "Click to track this zone's quests."
-L.ACTION_TRACK_SEARCH = "Click to track all matching quests."
-L.ACTION_TRACK_SEARCH_ZONE = "Click to track matching quests in this zone."
-L.ACTION_UNTRACK_ALL = "Click to untrack all quests."
-L.ACTION_UNTRACK_ZONE = "Click to untrack this zone's quests."
-L.ACTION_UNTRACK_SEARCH = "Click to untrack matching quests."
-L.ACTION_UNTRACK_SEARCH_ZONE = "Click to untrack matching quests in this zone."
-L.ACTION_SECOND_CLICK = "Click a second time to track all."
-L.ACTION_SECOND_CLICK_ZONE = "Click a second time to track them all."
-L.ACTION_SECOND_CLICK_SEARCH = "Click a second time to track all matches."
-L.SEARCH_NOTE = "Search active: quests hidden by the search will not change."
+L.ACTION_TRACK_ALL = "Click to track all."
+L.ACTION_UNTRACK_ALL = "Click to untrack all."
+L.ACTION_SECOND_CLICK = "Click again to track all."
+L.SEARCH_NOTE = "Searching: this click changes only matching quests."
 
 -- Tracked quest limit
-L.CAP_ORDER = "Click to track quests in log order."
-L.CAP_ROOM = "Tracked quest limit: only %d more can be tracked."
-L.CAP_FULL = "Tracked quest limit (%d) reached. Untrack a quest first."
+L.CAP_ORDER = "Click to track in log order."
+L.CAP_ROOM = "Tracking limit (%d): room for %d more."
+L.CAP_FULL = "Tracking limit (%d) reached. Untrack a quest first."
 L.CAP_MSG = "QuestLogHelper: Tracked quest limit (%d) reached. Added %d; %d left untracked."
 
 -- Disabled reasons
 L.EMPTY_LOG = "Your quest log is empty."
 L.NO_MATCH = "No quests match your search."
-L.NO_MATCH_HINT = "Clear the search to use this control."
 L.ZONE_NONE_TRACKABLE = "No quests here can be tracked."
-L.COMBAT_1 = "Bulk tracking is unavailable in combat."
-L.COMBAT_2 = "It returns when combat ends."
 L.NO_UNTRACK = "Untracking is not available right now." -- New Player Experience
 
 -- Logged once if the quest log does not look as expected
