@@ -15,8 +15,11 @@ FM.api = setmetatable({}, { __index = _G })
 
 FM.EXCLUDE = "excludeDungeons" -- the modifier; never in an active set
 -- Positive filters, menu order.
-FM.KEYS = { "completed", "grey", "green", "yellow", "orange", "red", "below" }
+FM.KEYS = { "completed", "grey", "green", "yellow", "orange", "red", "at", "below" }
 FM.MENU_KEYS = { "excludeDungeons", "completed", "grey", "green", "yellow", "orange", "red", "below" }
+-- The level pair (QLH-010, AD-07): key -> its sibling. The checked members are
+-- one group, OR-ed together in both modes.
+FM.LEVEL_KEYS = { at = "below", below = "at" }
 -- Colour filter key to its QuestDifficultyColors entry.
 FM.COLORS = { grey = "trivial", green = "standard", yellow = "difficult",
               orange = "verydifficult", red = "impossible" }
@@ -27,7 +30,7 @@ FM.EXCLUDED_TAGS = { [81] = true, [62] = true, [88] = true, [89] = true }
 
 -- Classification ----------------------------------------------------------
 
--- Adds quest.valid, quest.completed, quest.color, quest.excluded and quest.below.
+-- Adds quest.valid, quest.completed, quest.color, quest.excluded, quest.at and quest.below.
 -- Call once per snapshot. An invalid quest (level not loaded yet) is skipped by
 -- every plan.
 function FM.Classify(quest, playerLevel)
@@ -57,6 +60,7 @@ function FM.Classify(quest, playerLevel)
     quest.excluded = type(tag) == "table" and FM.EXCLUDED_TAGS[tag.tagID] == true
 
     quest.below = quest.valid and level < playerLevel
+    quest.at = quest.valid and level == playerLevel
 end
 
 -- Matching ----------------------------------------------------------------
@@ -65,10 +69,12 @@ end
 function FM.Matches(quest, key)
     if key == "completed" then return quest.completed == true end
     if key == "below" then return quest.below == true end
+    if key == "at" then return quest.at == true end
     return quest.color == key
 end
 
 -- active is a set { [key] = true }. At least one checked filter matches.
+-- OR over the pair members is the level group, so this needs no level case.
 function FM.MatchesAny(quest, active)
     for _, key in ipairs(FM.KEYS) do
         if active[key] and FM.Matches(quest, key) then return true end
@@ -76,16 +82,22 @@ function FM.MatchesAny(quest, active)
     return false
 end
 
--- Every checked filter matches; false when no filter is checked.
+-- Every checked filter matches; the checked level-pair members count as one
+-- filter that matches when any of them does (AD-07). False when none is checked.
 function FM.MatchesAll(quest, active)
-    local any = false
+    local any, level, levelHit = false, false, false
     for _, key in ipairs(FM.KEYS) do
         if active[key] then
-            if not FM.Matches(quest, key) then return false end
             any = true
+            if FM.LEVEL_KEYS[key] then
+                level = true
+                levelHit = levelHit or FM.Matches(quest, key)
+            elseif not FM.Matches(quest, key) then
+                return false
+            end
         end
     end
-    return any
+    return any and (levelHit or not level)
 end
 
 -- mode is "or" or "and"; anything else is treated as "or".
@@ -103,6 +115,18 @@ function FM.ColorCount(set)
         if set[key] then n = n + 1 end
     end
     return n
+end
+
+-- Number of filter groups in a set: each non-level key, plus one for the
+-- level pair if any member is checked (AD-07 F-1).
+function FM.GroupCount(set)
+    local n, level = 0, false
+    for _, key in ipairs(FM.KEYS) do
+        if set[key] then
+            if FM.LEVEL_KEYS[key] then level = true else n = n + 1 end
+        end
+    end
+    return n + (level and 1 or 0)
 end
 
 -- Plans -------------------------------------------------------------------
@@ -228,9 +252,12 @@ function FM.DescribePlan(args)
     -- The resulting set for a check, the current set for a checked filter.
     local set = checked and args.active or plan.after
 
-    local others = false
+    local siblingKey = FM.LEVEL_KEYS[args.key] -- nil for a non-level key
+    local sibling = siblingKey ~= nil and args.active[siblingKey] == true
+
+    local others = false -- checked positive filters outside this key's group
     for _, key in ipairs(FM.KEYS) do
-        if key ~= args.key and args.active[key] then others = true end
+        if key ~= args.key and key ~= siblingKey and args.active[key] then others = true end
     end
 
     local scopeMatches, combinedMatches = 0, 0
@@ -251,6 +278,8 @@ function FM.DescribePlan(args)
     end
 
     return {
+        key = args.key,
+        sibling = sibling,
         mode = mode,
         checked = checked,
         others = others,

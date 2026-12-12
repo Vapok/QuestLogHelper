@@ -111,11 +111,13 @@ L.FILTER_NAME_GREEN = "Green"
 L.FILTER_NAME_YELLOW = "Yellow"
 L.FILTER_NAME_ORANGE = "Orange"
 L.FILTER_NAME_RED = "Red"
+L.FILTER_NAME_AT = "At Level"
 L.FILTER_NAME_BELOW = "Below Level"
 L.FILTER_NAME_EXCLUDEDUNGEONS = "Exclude Dungeons"
 
 -- Filter menu
 L.FILTER_DEF_COMPLETED = "Quests ready to turn in."
+L.FILTER_DEF_AT = "At your level (%d), any color."
 L.FILTER_DEF_BELOW = "Below your level (%d), any color."
 L.FILTER_DEF_EXCLUDEDUNGEONS = "Keeps dungeon and raid quests out of your filters."
 L.FILTER_TITLE = "Quest Filters"
