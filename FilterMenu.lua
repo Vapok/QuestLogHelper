@@ -137,11 +137,20 @@ end
 
 -- The action line for a click on a positive filter, and its note if it has one
 -- (AD-06 section 3.3). info comes from Filters:Describe.
+-- The AND narrow line of a checked level-pair member whose sibling is checked.
+local NARROW_KEYS = { at = "FILTER_TIP_AND_NARROW_AT", below = "FILTER_TIP_AND_NARROW_BELOW" }
+
 local function ActionKeys(info)
     local isAnd = info.mode == "and"
     if not info.checked then
+        -- A checked sibling joins the same group: a check only widens it.
+        if info.sibling then return "FILTER_TIP_OR_CHECK" end
         if not info.others then return "FILTER_TIP_CHECK_FIRST" end
         return isAnd and "FILTER_TIP_AND_CHECK" or "FILTER_TIP_OR_CHECK"
+    end
+    if info.sibling then
+        if isAnd then return NARROW_KEYS[info.key] end
+        return "FILTER_TIP_OR_UNCHECK"
     end
     if not info.others then return "FILTER_TIP_UNCHECK_LAST", "FILTER_TIP_LAST_NOTE" end
     if isAnd then return "FILTER_TIP_AND_UNCHECK", "FILTER_TIP_AND_REMAIN" end
@@ -152,7 +161,7 @@ end
 -- own note for it instead (AD-04 section 8.2).
 local function AddActionLines(info)
     local action, note = ActionKeys(info)
-    local last = info.checked and not info.others
+    local last = info.checked and not info.others and not info.sibling
     if info.excluding and last then note = "FILTER_TIP_LAST_NOTE_EXCL" end
     AddLine(L[action], COLOR_ACTION)
     if note then AddLine(L[note], COLOR_TITLE) end
@@ -200,9 +209,10 @@ local function AddNotes(info)
     if noMatch then
         AddLine(L[noMatch], COLOR_NOTE)
     end
-    -- only a check, or an uncheck that widens AND, tracks more quests
+    -- only a check, or an uncheck that widens AND, tracks more quests; a level
+    -- member's uncheck beside its sibling only narrows (AD-07)
     AddClosingNotes(info, info.capLimited
-        and (not info.checked or (info.mode == "and" and info.others)))
+        and (not info.checked or (info.mode == "and" and info.others and not info.sibling)))
 end
 
 -- Exclude Dungeons (AD-06 section 3.3): state and action, then the notes.

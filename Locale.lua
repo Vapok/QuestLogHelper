@@ -142,6 +142,8 @@ L.FILTER_TIP_AND_UNCHECK = "Click to track quests matching your other filters."
 L.FILTER_TIP_AND_REMAIN = "This can track more quests."
 L.FILTER_TIP_UNCHECK_LAST = "Click to untrack all matching quests."
 L.FILTER_TIP_LAST_NOTE = "No other quests change."
+L.FILTER_TIP_AND_NARROW_AT = "Click to untrack quests at your level."
+L.FILTER_TIP_AND_NARROW_BELOW = "Click to untrack quests below your level."
 
 -- Menu item tooltips: notes
 L.FILTER_TIP_NO_MATCH_SEARCH = "No quests in your search match."
