@@ -103,6 +103,30 @@ local function CheckGearMenu()
     return (core.GearMenu and core.GearMenu.handle) and PASS or WARN
 end
 
+-- Builds the gear rows on a stand-in menu. Only the getters run: nothing is
+-- clicked, shown or saved.
+local function CheckGearRows()
+    local gm = core.GearMenu
+    if not (gm and gm.handle) then return SKIP end -- CheckGearMenu already warns
+
+    local rows, root = {}, {}
+    function root:CreateCheckbox(text, isSelected)
+        local row = { text = text, isSelected = isSelected }
+        function row:SetTooltip() end
+        function row:SetEnabled() end
+        rows[#rows + 1] = row
+        return row
+    end
+    gm.AddRows(nil, root)
+
+    if #rows ~= 2 or rows[1].text ~= L.GEAR_LABEL or rows[2].text ~= L.GEAR_MODE_LABEL then
+        return FAIL
+    end
+    if rows[1].isSelected() ~= not core.db.suppressAutoTrack then return FAIL end
+    if rows[2].isSelected() ~= (core.db.filterMode == "and") then return FAIL end
+    return PASS
+end
+
 local function CheckWatchCap()
     local cap = Constants and Constants.QuestWatchConsts
         and Constants.QuestWatchConsts.MAX_QUEST_WATCHES
@@ -754,6 +778,7 @@ local CHECKS = {
     { L.TEST_CVAR_EXISTS, CheckCVarExists },
     { L.TEST_CVAR_CONSISTENT, CheckCVarConsistent },
     { L.TEST_GEAR_MENU, CheckGearMenu },
+    { L.TEST_GEAR_ROWS, CheckGearRows },
     { L.TEST_WATCH_CAP:format("?"), CheckWatchCap },
     { L.TEST_GLOBALS, CheckGlobals },
     { L.TEST_BULK_HOOKS, CheckBulkHooks },
