@@ -14,6 +14,12 @@ L.GEAR_TOOLTIP_UNCHECKED_ACTION = "Click to allow auto-tracking."
 L.GEAR_TOOLTIP_CHECKED_STATE = "The game's normal auto-tracking applies."
 L.GEAR_TOOLTIP_CHECKED_ACTION = "Click to stop auto-tracking."
 L.GEAR_TOOLTIP_UNAVAILABLE = "Unavailable on this client."
+L.GEAR_MODE_LABEL = "AND Filter Mode"
+L.GEAR_MODE_OR_STATE = "Matching any checked filter."
+L.GEAR_MODE_OR_ACTION = "Click to switch to AND."
+L.GEAR_MODE_AND_STATE = "Matching every checked filter."
+L.GEAR_MODE_AND_ACTION = "Click to switch to OR."
+L.GEAR_MODE_CLEARS = "Clears active filters."
 
 -- /qlh
 L.STATUS_OFF = "Auto-Track Quests is OFF."
