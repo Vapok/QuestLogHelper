@@ -46,7 +46,10 @@ local function GetMode()
 end
 
 local function SetMode(value)
-    Options:SetMode(value)
+    Options.inSetter = true -- the panel already shows this value
+    local done, err = pcall(Options.SetMode, Options, value)
+    Options.inSetter = false
+    if not done then error(err, 0) end
 end
 
 local function ModeOptions()
@@ -56,19 +59,26 @@ local function ModeOptions()
     return container:GetData()
 end
 
--- A changed mode turns all filters off; no watch is changed.
+-- Refreshes the panel after the gear menu or /qlh changed a setting. Skipped
+-- inside the panel's own setters, which already show the value.
+local function Notify(variable)
+    if not Options.inSetter and Options.category then
+        Settings.NotifyUpdate(variable)
+    end
+end
+
+-- A changed mode turns all filters off; no watch is changed. Used by the panel
+-- and the gear menu (QLH-011).
 function Options:SetMode(value)
     if value ~= "or" and value ~= "and" then return end
     if core.db.filterMode == value then return end
     core.db.filterMode = value
     if core.Filters then core.Filters:Clear("mode") end
+    Notify(VAR_MODE)
 end
 
--- Refreshes the panel after the gear menu or /qlh changed the setting.
 function Options:NotifyAutoTrack()
-    if not self.inSetter and self.category then
-        Settings.NotifyUpdate(VAR_AUTO)
-    end
+    Notify(VAR_AUTO)
 end
 
 local function Build()
