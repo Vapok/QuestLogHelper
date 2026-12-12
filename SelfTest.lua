@@ -389,6 +389,18 @@ local function CheckFilterModel()
     Action({ completed = true }, "completed", "or",
         { [2] = true, [3] = true, [4] = true }, 3, "", "2,3")
 
+    -- AND keeps one colour: Red replaces Green, Completed stays (QLH-012).
+    local replace = FM.ActionPlan({ scope = Quests({ [3] = true }), active = both, key = "red",
+        mode = "and", numWatched = 1, cap = EXPECTED_WATCH_CAP, canRemove = true })
+    assert(replace.replaces == "green", "replaces")
+    assert(replace.after.completed and replace.after.red and not replace.after.green, "replaced set")
+    assert(table.concat(replace.track, ",") == "2" and table.concat(replace.untrack, ",") == "3",
+        "replace tracking")
+    assert(both.green and not both.red, "input untouched")
+    local multi = FM.ActionPlan({ scope = Quests({}), active = both, key = "red", mode = "or",
+        numWatched = 0, cap = EXPECTED_WATCH_CAP, canRemove = true })
+    assert(multi.after.green and multi.after.red and multi.replaces == nil, "OR keeps both")
+
     -- Quest 2 gains the match, quest 4 loses it, quests 1 and 3 do not change.
     local plan = FM.ReactivePlan({ all = Quests({ [4] = true }), active = { completed = true },
         mode = "or", memory = { false, false, true, true }, waiting = {}, numWatched = 1,
@@ -456,7 +468,7 @@ local function CheckFilterExclude()
         assert(not FM.Matches(Quest(1, false, color), "grey"), "grey " .. color)
     end
     assert(not FM.Matches(Quest(1, false, nil), "grey"), "grey without a colour")
-    assert(FM.ColorCount({ grey = true, green = true }) == 2, "colour count")
+    assert(FM.COLORS.grey == "trivial", "grey is a colour")
 
     -- The client's tag ids against the ones the model excludes.
     local consts = Constants and Constants.QuestConsts or {}
@@ -516,7 +528,10 @@ local function CheckFilterLevel()
     end
 
     -- (3) colour and group counts
-    assert(FM.ColorCount({ green = true, at = true, below = true }) == 1, "colour count")
+    local swap = FM.ActionPlan({ scope = quests, active = { green = true, at = true, below = true },
+        key = "red", mode = "and", numWatched = 0, cap = EXPECTED_WATCH_CAP, canRemove = true })
+    assert(swap.replaces == "green" and swap.after.at and swap.after.below and swap.after.red
+        and not swap.after.green, "colour replace keeps the pair")
     assert(FM.GroupCount({ at = true, below = true }) == 1, "pair group")
     assert(FM.GroupCount({ green = true, at = true, below = true }) == 2, "green and pair")
     assert(FM.GroupCount({ grey = true, below = true }) == 2, "grey and below")
