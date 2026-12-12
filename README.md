@@ -28,7 +28,9 @@ Installing the addon, logging in or reloading doesn't change which quests you al
 
 ![Quest Log gear menu with Show Quest Objectives and Auto-Track Quests](https://raw.githubusercontent.com/Vapok/QuestLogHelper/main/Media/QuestLogHelper-GearMenu.png)
 
-*The Quest Log gear menu, with **Auto-Track Quests** (turned off here) below the game's own **Show Quest Objectives**.*
+*The Quest Log gear menu, with **Auto-Track Quests** (turned off here) below the game's own **Show Quest Objectives**. This screenshot is from before the **AND Filter Mode** checkbox was added.*
+
+The gear menu also has an **AND Filter Mode** checkbox directly below **Auto-Track Quests**. Checked means `AND`, unchecked means `OR` (the default). It's the same setting as **Filter Mode** in the options panel, and each one updates the other right away. Switching it works the same as in the options panel: if a filter is checked, all filters and **Exclude Dungeons** turn off and a notice appears in chat.
 
 Under the hood, the addon sets the hidden game setting `autoQuestWatch` to `0` only while you're playing, and only while Auto-Track Quests is off or a quest filter is checked. Your own value is put back when neither applies, and also at logout, `/reload`, or when you disable the addon (which takes effect on reload). If Auto-Track Quests is still off at your next login, the addon sets it to `0` again.
 
@@ -67,9 +69,12 @@ Hover over the funnel icon next to the **All Quests** checkbox to open the filte
 | **Yellow** | Matches quests with a yellow title |
 | **Orange** | Matches quests with an orange title |
 | **Red** | Matches quests with a red title |
+| **At Level** | Matches quests at your level, whatever their colour |
 | **Below Level** | Matches quests with a level lower than yours, whatever their colour |
 
-**Grey** works like the other colour filters. In `OR` mode it adds grey quests to whatever else you've checked. In `AND` mode a quest can't be grey and another colour at once, so Grey plus a second colour matches nothing. **Grey** and **Below Level** are separate checks: Grey looks at the title colour, and Below Level looks at the quest's level.
+**Grey** works like the other colour filters. In `OR` mode you can check as many colours as you like, and a quest matches if it has any of them. In `AND` mode only one colour can be checked at a time, because a quest only has one colour. Clicking another colour unchecks the first and checks the new one. **Completed**, **At Level**, **Below Level** and **Exclude Dungeons** are left as they are. **Grey** and **Below Level** are separate checks: Grey looks at the title colour, and Below Level looks at the quest's level.
+
+**At Level** and **Below Level** work as a pair. Check both and they count as one group that matches quests at your level or lower, in both `OR` and `AND` mode. That group is then combined with your other checked filters using your Filter Mode. For example, in `AND` mode, Green plus At Level plus Below Level tracks green quests at your level or lower. **Abandon All** counts the pair as one group too, so its list only shows `(AND)` or `(OR)` when two or more groups are checked.
 
 #### Exclude Dungeons
 
@@ -144,8 +149,10 @@ Open **Options → AddOns → QuestLogHelper**. Both settings apply to your whol
 | Setting | What it does |
 |---|---|
 | **Auto-Track Quests** | The same setting as the gear menu item and `/qlh autotrack`. Checked by default on a fresh install |
-| **Filter Mode: OR** (default) | A quest matches if it meets *any* checked filter. For example, Completed plus Green tracks everything that is completed or green |
-| **Filter Mode: AND** | A quest matches only if it meets *every* checked filter. For example, Completed plus Below Level tracks only completed quests below your level. A quest has only one colour, so two colour filters together never match anything |
+| **Filter Mode: OR** (default) | A quest matches if it meets *any* checked filter. For example, Completed plus Green tracks everything that is completed or green. You can check several colours |
+| **Filter Mode: AND** | A quest matches only if it meets *every* checked filter. For example, Completed plus Below Level tracks only completed quests below your level. A quest has only one colour, so only one colour can be checked at a time: clicking another colour replaces the one that was checked |
+
+The gear menu's **AND Filter Mode** checkbox changes the same setting.
 
 While a filter is checked, the filters decide whether newly accepted quests are tracked, whatever **Auto-Track Quests** says. **Exclude Dungeons** on its own doesn't override **Auto-Track Quests**.
 

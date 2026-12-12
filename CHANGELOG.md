@@ -2,6 +2,18 @@
 
 All notable changes to QuestLogHelper are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-12
+
+### Added
+
+- **At Level** filter in the Filter Menu, directly above **Below Level**. It matches quests at your current level (QLH-010). If you check both **At Level** and **Below Level**, they count as one group that matches quests at your level or lower, in both `OR` and `AND` mode. **Abandon All** also counts the pair as one group when it decides whether to add `(AND)` or `(OR)` to its filter list.
+- **AND Filter Mode** checkbox in the Quest Log gear menu, directly below **Auto-Track Quests** (QLH-011). It changes the same Filter Mode setting as **Options → AddOns → QuestLogHelper**, the two stay in sync while both are open, and switching modes clears active filters the same way.
+
+### Changed
+
+- In `AND` mode, difficulty colours are now single-select (QLH-012). Clicking another colour replaces the one that's checked, and leaves **Completed**, **At Level**, **Below Level** and **Exclude Dungeons** as they are. `OR` mode still lets you check several colours.
+- The `AND` tooltips are shorter, and the two-colour warning is gone because that combination can no longer happen.
+
 ## [1.3.1] - 2026-12-05
 
 ### Changed
