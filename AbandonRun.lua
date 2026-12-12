@@ -450,12 +450,11 @@ local function OnCancel(r)
     run = nil
 end
 
--- The list of checked filters, with the mode when it matters.
+-- The list of checked filters, with the mode when it matters: two or more
+-- filter groups, the level pair counting as one (AD-07 F-1).
 function Run:FilterList(ctx)
     local list = core.Filters:ActiveNames()
-    local count = 0
-    for _ in pairs(ctx.active) do count = count + 1 end
-    if count >= 2 then
+    if core.FilterModel.GroupCount(ctx.active) >= 2 then
         list = list .. (ctx.filterMode == "and" and L.ABANDON_MODE_AND or L.ABANDON_MODE_OR)
     end
     return list

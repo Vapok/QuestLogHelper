@@ -62,6 +62,8 @@ L.TEST_FILTER_STATE_UNCHANGED = "Filter state and settings are unchanged"
 -- Grey and Exclude Dungeons (QLH-006). Copy follows AD-04 section 11.5.
 L.TEST_FILTER_EXCLUDE = "Grey and Exclude Dungeons self-check (dungeon and raid tags)"
 L.TEST_FILTER_EXCLUDED = "Dungeon or raid %d"
+-- At Level above Below Level (QLH-010). Copy follows AD-07 section 6.1.
+L.TEST_FILTER_LEVEL = "At Level and Below Level self-check (level pair)"
 
 -- Shared tooltip lines (AD-06)
 L.TIP_COMBAT = "Unavailable in combat."
@@ -111,11 +113,13 @@ L.FILTER_NAME_GREEN = "Green"
 L.FILTER_NAME_YELLOW = "Yellow"
 L.FILTER_NAME_ORANGE = "Orange"
 L.FILTER_NAME_RED = "Red"
+L.FILTER_NAME_AT = "At Level"
 L.FILTER_NAME_BELOW = "Below Level"
 L.FILTER_NAME_EXCLUDEDUNGEONS = "Exclude Dungeons"
 
 -- Filter menu
 L.FILTER_DEF_COMPLETED = "Quests ready to turn in."
+L.FILTER_DEF_AT = "At your level (%d), any color."
 L.FILTER_DEF_BELOW = "Below your level (%d), any color."
 L.FILTER_DEF_EXCLUDEDUNGEONS = "Keeps dungeon and raid quests out of your filters."
 L.FILTER_TITLE = "Quest Filters"
@@ -140,6 +144,8 @@ L.FILTER_TIP_AND_UNCHECK = "Click to track quests matching your other filters."
 L.FILTER_TIP_AND_REMAIN = "This can track more quests."
 L.FILTER_TIP_UNCHECK_LAST = "Click to untrack all matching quests."
 L.FILTER_TIP_LAST_NOTE = "No other quests change."
+L.FILTER_TIP_AND_NARROW_AT = "Click to untrack quests at your level."
+L.FILTER_TIP_AND_NARROW_BELOW = "Click to untrack quests below your level."
 
 -- Menu item tooltips: notes
 L.FILTER_TIP_NO_MATCH_SEARCH = "No quests in your search match."
