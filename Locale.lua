@@ -62,6 +62,8 @@ L.TEST_FILTER_STATE_UNCHANGED = "Filter state and settings are unchanged"
 -- Grey and Exclude Dungeons (QLH-006). Copy follows AD-04 section 11.5.
 L.TEST_FILTER_EXCLUDE = "Grey and Exclude Dungeons self-check (dungeon and raid tags)"
 L.TEST_FILTER_EXCLUDED = "Dungeon or raid %d"
+-- At Level above Below Level (QLH-010). Copy follows AD-07 section 6.1.
+L.TEST_FILTER_LEVEL = "At Level and Below Level self-check (level pair)"
 
 -- Shared tooltip lines (AD-06)
 L.TIP_COMBAT = "Unavailable in combat."

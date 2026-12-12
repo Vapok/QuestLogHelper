@@ -445,6 +445,78 @@ local function CheckFilterExclude()
     return PASS
 end
 
+-- At Level above Below Level (QLH-010, AD-07 section 6.3). Pre-classified
+-- synthetic quests only; no client data is read.
+local function CheckFilterLevel()
+    local FM = core.FilterModel
+
+    -- (1) key order and the level pair
+    local menu = FM.MENU_KEYS
+    assert(menu[#menu - 1] == "at" and menu[#menu] == "below", "menu order")
+    local atAt
+    for i, key in ipairs(FM.KEYS) do
+        if key == "at" then atAt = i end
+    end
+    assert(atAt and FM.KEYS[atAt + 1] == "below", "key order")
+    assert(FM.LEVEL_KEYS.at == "below", "level pair")
+
+    -- (2) A = P-2 green, B = P green, C = P red, D = P+2 green, E = P-1 red
+    local function Quest(id, color, at, below)
+        return { questID = id, questLogIndex = id, valid = true, completed = false,
+            color = color, at = at, below = below, watched = false }
+    end
+    local quests = {
+        Quest(1, "green", false, true), Quest(2, "green", true, false),
+        Quest(3, "red", true, false), Quest(4, "green", false, false),
+        Quest(5, "red", false, true),
+    }
+    local function Matching(keys, mode)
+        local active, ids = {}, {}
+        for _, key in ipairs(keys) do active[key] = true end
+        for _, quest in ipairs(quests) do
+            if FM.MatchesCombined(quest, active, mode) then ids[#ids + 1] = quest.questID end
+        end
+        return table.concat(ids, ",")
+    end
+    local table2 = {
+        { { "at" }, "2,3", "2,3" },
+        { { "below" }, "1,5", "1,5" },
+        { { "at", "below" }, "1,2,3,5", "1,2,3,5" },
+        { { "green", "at", "below" }, "1,2,3,4,5", "1,2" },
+        { { "green", "at" }, "1,2,3,4", "2" },
+    }
+    for _, row in ipairs(table2) do
+        local name = table.concat(row[1], "+")
+        assert(Matching(row[1], "or") == row[2], "or " .. name)
+        assert(Matching(row[1], "and") == row[3], "and " .. name)
+    end
+
+    -- (3) colour and group counts
+    assert(FM.ColorCount({ green = true, at = true, below = true }) == 1, "colour count")
+    assert(FM.GroupCount({ at = true, below = true }) == 1, "pair group")
+    assert(FM.GroupCount({ green = true, at = true, below = true }) == 2, "green and pair")
+    assert(FM.GroupCount({ grey = true, below = true }) == 2, "grey and below")
+
+    -- (4) unchecking At Level from the pair in AND untracks the watched at-level quest only
+    local scope = {}
+    for i, quest in ipairs(quests) do
+        scope[i] = Quest(quest.questID, quest.color, quest.at, quest.below)
+    end
+    for _, i in ipairs({ 1, 2, 3, 5 }) do scope[i].watched = true end
+    local plan = FM.ActionPlan({ scope = scope, active = { at = true, below = true },
+        key = "at", mode = "and", numWatched = 4, cap = EXPECTED_WATCH_CAP, canRemove = true })
+    assert(table.concat(plan.untrack, ",") == "2,3" and #plan.track == 0, "uncheck at")
+
+    -- (5) the click tooltip knows the sibling and the other filters
+    local info = FM.DescribePlan({ scope = scope, active = { green = true, below = true },
+        key = "at", mode = "or", numWatched = 1, cap = EXPECTED_WATCH_CAP, canRemove = true })
+    assert(info.sibling == true and info.others == true, "sibling and others")
+    info = FM.DescribePlan({ scope = scope, active = { below = true },
+        key = "at", mode = "or", numWatched = 1, cap = EXPECTED_WATCH_CAP, canRemove = true })
+    assert(info.sibling == true and info.others == false, "pair alone")
+    return PASS
+end
+
 local function CheckFilterIcon()
     local strip = core.Bulk and core.Bulk.strip
     if not strip then return SKIP end
@@ -697,6 +769,7 @@ local CHECKS = {
     { L.TEST_FILTER_HOOKS, CheckFilterHooks },
     { L.TEST_FILTER_MODEL, CheckFilterModel },
     { L.TEST_FILTER_EXCLUDE, CheckFilterExclude },
+    { L.TEST_FILTER_LEVEL, CheckFilterLevel },
     { L.TEST_FILTER_ICON, CheckFilterIcon },
     { L.TEST_FILTER_COUNTS:format("?"), CheckFilterCounts },
     { L.TEST_OPTIONS, CheckOptions },
