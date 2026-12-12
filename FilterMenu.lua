@@ -18,11 +18,11 @@ local ROW_HIGHLIGHT = "Interface\\QuestFrame\\UI-QuestTitleHighlight"
 local ICON_SIZE, ICON_X = 20, 281        -- CENTER from the strip's LEFT
 local PRESSED_SHADE = 0.68
 
-local MIN_WIDTH, MAX_WIDTH, MENU_HEIGHT = 160, 240, 204 -- insets 8 top / 15 bottom: uneven backdrop art (AD-03 §17, AD-04 §7.2)
+local MIN_WIDTH, MAX_WIDTH, MENU_HEIGHT = 160, 240, 224 -- insets 8 top / 15 bottom: uneven backdrop art (AD-03 §17, AD-04 §7.2, AD-07 §5)
 local LABEL_X, LABEL_GAP, CUE_SPACE, TEXT_SPACE = 28, 8, 32, 12
 local ROW_INSET, ROW_HEIGHT = 4, 20
 local ROW_Y = { excludeDungeons = 18, completed = 45, grey = 72, green = 92,
-                yellow = 112, orange = 132, red = 152, below = 179 }
+                yellow = 112, orange = 132, red = 152, at = 179, below = 199 }
 local SEPARATOR_Y = { 31.5, 58.5, 165.5 }
 local SCREEN_ROOM = 14 + 320             -- item tooltip gap and width
 
@@ -246,7 +246,7 @@ local function ShowRowTooltip(row)
     -- The colour rows have no definition: their tooltips start at the action.
     local definition = L["FILTER_DEF_" .. row.key:upper()]
     if definition then
-        if row.key == "below" then
+        if FM.LEVEL_KEYS[row.key] then
             definition = definition:format(info and info.playerLevel or UnitLevel("player"))
         end
         AddLine(definition, COLOR_TITLE)

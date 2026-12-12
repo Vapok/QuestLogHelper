@@ -16,7 +16,7 @@ FM.api = setmetatable({}, { __index = _G })
 FM.EXCLUDE = "excludeDungeons" -- the modifier; never in an active set
 -- Positive filters, menu order.
 FM.KEYS = { "completed", "grey", "green", "yellow", "orange", "red", "at", "below" }
-FM.MENU_KEYS = { "excludeDungeons", "completed", "grey", "green", "yellow", "orange", "red", "below" }
+FM.MENU_KEYS = { "excludeDungeons", "completed", "grey", "green", "yellow", "orange", "red", "at", "below" }
 -- The level pair (QLH-010, AD-07): key -> its sibling. The checked members are
 -- one group, OR-ed together in both modes.
 FM.LEVEL_KEYS = { at = "below", below = "at" }
