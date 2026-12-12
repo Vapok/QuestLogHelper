@@ -109,9 +109,6 @@ local function AddActiveLines()
     end
     AddLine(ModeLine(mode), COLOR_TITLE)
     AddLine(L.FILTER_FOLLOW, COLOR_TITLE)
-    if mode == "and" and FM.ColorCount(Filters.active) >= 2 then
-        AddLine(L.FILTER_AND_COLORS, COLOR_NOTE)
-    end
     if Filters:HasWaiting() then
         AddLine(L.FILTER_TIP_CAP_WAITING:format(Model:Cap()), COLOR_NOTE)
     end
@@ -143,6 +140,8 @@ local NARROW_KEYS = { at = "FILTER_TIP_AND_NARROW_AT", below = "FILTER_TIP_AND_N
 local function ActionKeys(info)
     local isAnd = info.mode == "and"
     if not info.checked then
+        -- AND keeps one colour: the check replaces the checked one (QLH-012).
+        if info.replaces then return "FILTER_TIP_AND_REPLACE" end
         -- A checked sibling joins the same group: a check only widens it.
         if info.sibling then return "FILTER_TIP_OR_CHECK" end
         if not info.others then return "FILTER_TIP_CHECK_FIRST" end
@@ -163,7 +162,9 @@ local function AddActionLines(info)
     local action, note = ActionKeys(info)
     local last = info.checked and not info.others and not info.sibling
     if info.excluding and last then note = "FILTER_TIP_LAST_NOTE_EXCL" end
-    AddLine(L[action], COLOR_ACTION)
+    local text = L[action]
+    if info.replaces then text = text:format(Name(info.replaces)) end
+    AddLine(text, COLOR_ACTION)
     if note then AddLine(L[note], COLOR_TITLE) end
     if info.excluding and not last then
         AddLine(L.FILTER_EXCLUDING, COLOR_STATE)
@@ -177,7 +178,7 @@ local function NoMatchKey(info)
         return info.checked and "FILTER_TIP_NO_MATCH_CHECKED" or "FILTER_TIP_NO_MATCH_UNCHECKED"
     end
     -- With another filter active, the resulting or current set has two or more.
-    if info.mode == "and" and info.others and not info.colorClash and info.combinedMatches == 0 then
+    if info.mode == "and" and info.others and info.combinedMatches == 0 then
         if info.excluding and info.rawCombinedMatches > 0 then return "FILTER_TIP_ONLY_EXCLUDED" end
         return "FILTER_TIP_AND_NO_MATCH"
     end
@@ -202,9 +203,6 @@ end
 
 -- The conditional notes of a positive filter, in their fixed order.
 local function AddNotes(info)
-    if info.colorClash then
-        AddLine(L.FILTER_AND_COLORS, COLOR_NOTE)
-    end
     local noMatch = NoMatchKey(info)
     if noMatch then
         AddLine(L[noMatch], COLOR_NOTE)
