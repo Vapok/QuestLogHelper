@@ -108,15 +108,6 @@ function FM.MatchesCombined(quest, active, mode, exclude)
     return FM.MatchesAny(quest, active)
 end
 
--- Number of colour keys in a filter set.
-function FM.ColorCount(set)
-    local n = 0
-    for key in pairs(FM.COLORS) do
-        if set[key] then n = n + 1 end
-    end
-    return n
-end
-
 -- Number of filter groups in a set: each non-level key, plus one for the
 -- level pair if any member is checked (AD-07 F-1).
 function FM.GroupCount(set)
@@ -176,7 +167,8 @@ end
 --       exclude (Exclude Dungeons before the click), mode, numWatched, cap,
 --       canRemove
 -- returns { after = set, exclude = bool, untrack = {ids}, track = {ids},
---           waiting = {ids}, untrackBlocked = n }
+--           waiting = {ids}, untrackBlocked = n, replaces = colour key or nil }
+-- replaces: the colour an AND check unchecks; AND keeps one colour (QLH-012).
 function FM.ActionPlan(args)
     local isExclude = args.key == FM.EXCLUDE
     local exclude = args.exclude == true
@@ -187,6 +179,17 @@ function FM.ActionPlan(args)
         local checked = args.active[key] and true or false
         if key == args.key then checked = not checked end
         if checked then after[key] = true end
+    end
+
+    -- AND keeps one difficulty colour: checking one replaces the others (QLH-012).
+    local replaces
+    if args.mode == "and" and FM.COLORS[args.key] and after[args.key] then
+        for _, key in ipairs(FM.KEYS) do
+            if key ~= args.key and FM.COLORS[key] and after[key] then
+                after[key] = nil
+                replaces = replaces or key
+            end
+        end
     end
     local remaining = next(after) ~= nil
 
@@ -211,6 +214,7 @@ function FM.ActionPlan(args)
     untrack, track, waiting, blocked = ApplyCap(untrack, wanted, args)
     return {
         after = after,
+        replaces = replaces,
         exclude = exclude,
         untrack = untrack,
         track = track,
@@ -255,9 +259,11 @@ function FM.DescribePlan(args)
     local siblingKey = FM.LEVEL_KEYS[args.key] -- nil for a non-level key
     local sibling = siblingKey ~= nil and args.active[siblingKey] == true
 
-    local others = false -- checked positive filters outside this key's group
+    -- checked positive filters outside this key's group, besides a colour it replaces
+    local others = false
     for _, key in ipairs(FM.KEYS) do
-        if key ~= args.key and key ~= siblingKey and args.active[key] then others = true end
+        if key ~= args.key and key ~= siblingKey and key ~= plan.replaces
+            and args.active[key] then others = true end
     end
 
     local scopeMatches, combinedMatches = 0, 0
@@ -283,12 +289,12 @@ function FM.DescribePlan(args)
         mode = mode,
         checked = checked,
         others = others,
+        replaces = plan.replaces, -- the colour an AND check would uncheck (QLH-012)
         scopeMatches = scopeMatches,
         combinedMatches = combinedMatches,
         rawScopeMatches = rawScopeMatches,
         rawCombinedMatches = rawCombinedMatches,
         excluding = exclude,
-        colorClash = mode == "and" and FM.ColorCount(set) >= 2,
         capLimited = #plan.waiting > 0,
         noUntrack = plan.untrackBlocked > 0,
     }
