@@ -108,15 +108,6 @@ function FM.MatchesCombined(quest, active, mode, exclude)
     return FM.MatchesAny(quest, active)
 end
 
--- Number of colour keys in a filter set.
-function FM.ColorCount(set)
-    local n = 0
-    for key in pairs(FM.COLORS) do
-        if set[key] then n = n + 1 end
-    end
-    return n
-end
-
 -- Number of filter groups in a set: each non-level key, plus one for the
 -- level pair if any member is checked (AD-07 F-1).
 function FM.GroupCount(set)
